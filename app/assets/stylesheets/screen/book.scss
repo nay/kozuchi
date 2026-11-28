@@ -229,9 +229,9 @@ ul.nav-tabs.body_tab { // あとから読み込まれる Bootstrap の .nav-tabs
   > li.active > a, > li.active > a:hover, > li.active > a:focus {
     border-color: #aaa;
   }
-  @media (min-width: 768px) { // 横に並ぶときは、タブの下の線を引き、選んでいるタブの下だけ線を消す
+  @media (min-width: 768px) { // 横に並ぶときは、選んでいないタブも薄い線で囲み、タブの下の線を引き、選んでいるタブの下だけ線を消す
     > li > a, > li > a:hover, > li > a:focus {
-      border-bottom-color: #aaa;
+      border-color: #ddd #ddd #aaa;
     }
     > li.active > a, > li.active > a:hover, > li.active > a:focus {
       border-bottom-color: #fff;
