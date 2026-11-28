@@ -222,7 +222,7 @@ ul {
 }
 
 // 一覧のタブ。選んでいるタブを見分けやすくするため、文字を太くし、線を Bootstrap の既定（#ddd）より濃くする
-.nav-tabs.body_tab {
+ul.nav-tabs.body_tab { // あとから読み込まれる Bootstrap の .nav-tabs.nav-justified より優先させるため、ul を付ける
   > li.active > a {
     font-weight: bold;
   }
