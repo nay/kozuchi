@@ -221,6 +221,11 @@ ul {
   padding-left: 16px;
 }
 
+// 一覧のタブ。選んでいるタブを見分けやすくする
+ul.body_tab > li.active > a {
+  font-weight: bold;
+}
+
 .jump {
   font-size: 80%;
   width:2em;
