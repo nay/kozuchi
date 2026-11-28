@@ -221,9 +221,22 @@ ul {
   padding-left: 16px;
 }
 
-// 一覧のタブ。選んでいるタブを見分けやすくする
-ul.body_tab > li.active > a {
-  font-weight: bold;
+// 一覧のタブ。選んでいるタブを見分けやすくするため、文字を太くし、線を Bootstrap の既定（#ddd）より濃くする
+.nav-tabs.body_tab {
+  > li.active > a {
+    font-weight: bold;
+  }
+  > li.active > a, > li.active > a:hover, > li.active > a:focus {
+    border-color: #aaa;
+  }
+  @media (min-width: 768px) { // 横に並ぶときは、タブの下の線を引き、選んでいるタブの下だけ線を消す
+    > li > a, > li > a:hover, > li > a:focus {
+      border-bottom-color: #aaa;
+    }
+    > li.active > a, > li.active > a:hover, > li.active > a:focus {
+      border-bottom-color: #fff;
+    }
+  }
 }
 
 .jump {
