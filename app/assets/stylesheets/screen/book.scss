@@ -221,6 +221,24 @@ ul {
   padding-left: 16px;
 }
 
+// 一覧のタブ。選んでいるタブを見分けやすくするため、文字を太くし、線を Bootstrap の既定（#ddd）より濃くする
+ul.nav-tabs.body_tab { // あとから読み込まれる Bootstrap の .nav-tabs.nav-justified より優先させるため、ul を付ける
+  > li.active > a {
+    font-weight: bold;
+  }
+  > li.active > a, > li.active > a:hover, > li.active > a:focus {
+    border-color: #aaa;
+  }
+  @media (min-width: 768px) { // 横に並ぶときは、選んでいないタブも薄い線で囲み、タブの下の線を引き、選んでいるタブの下だけ線を消す
+    > li > a, > li > a:hover, > li > a:focus {
+      border-color: #eee #eee #aaa;
+    }
+    > li.active > a, > li.active > a:hover, > li.active > a:focus {
+      border-bottom-color: #fff;
+    }
+  }
+}
+
 .jump {
   font-size: 80%;
   width:2em;
@@ -498,8 +516,8 @@ table.book, table.book_header {
 .book tbody tr.disabled td {
   background-color: #dddddd;
 }
-/* 日付の欄の横のボタン（月末、クリア） */
-.end_of_month_button, .clear_deal_form_button {
+/* 日付の欄の横の月末ボタン */
+.end_of_month_button {
   margin: 0 10px 0 10px;
   font-size: 14px;
   padding: 2px 4px;
@@ -509,11 +527,6 @@ table.book, table.book_header {
   border: 1px solid #000000;
   cursor: pointer;
 }
-/* 日が空のときのクリアボタン */
-.clear_deal_form_button.inactive {
-  opacity: 0.4;
-}
-
 table.book a.account {
   color: #041A61;
 }
