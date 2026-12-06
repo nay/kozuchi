@@ -56,12 +56,12 @@ GEM
       activemodel (= 8.1.4.1)
       activesupport (= 8.1.4.1)
       timeout (>= 0.4.0)
-    activerecord-session_store (2.2.0)
-      actionpack (>= 7.0)
-      activerecord (>= 7.0)
+    activerecord-session_store (2.3.1)
+      actionpack (>= 7.1)
+      activerecord (>= 7.1)
       cgi (>= 0.3.6)
       rack (>= 2.0.8, < 4)
-      railties (>= 7.0)
+      railties (>= 7.1)
     activestorage (8.1.4.1)
       actionpack (= 8.1.4.1)
       activejob (= 8.1.4.1)
@@ -348,7 +348,7 @@ PLATFORMS
   ruby
 
 DEPENDENCIES
-  activerecord-session_store (< 2.3)
+  activerecord-session_store
   bootstrap-sass
   capybara
   capybara-screenshot
