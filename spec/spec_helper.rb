@@ -81,3 +81,7 @@ Capybara.javascript_driver = :cuprite
 Capybara.default_max_wait_time = 5
 
 require 'capybara-screenshot/rspec'
+# capybara-screenshot は cuprite の render で撮ろうとするが、render は cuprite 0.21 でなくなったため、save_screenshot で撮る
+Capybara::Screenshot.register_driver(:cuprite) do |driver, path|
+  driver.save_screenshot(path, full: true)
+end
