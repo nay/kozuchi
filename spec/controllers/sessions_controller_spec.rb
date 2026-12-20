@@ -56,6 +56,21 @@ describe SessionsController, type: :controller do
         end
       end
 
+      context "ログインに使われた値が、もう一度送られてきたとき" do
+        # 使った回数を数えない端末（同期するパスキーなど）は 0 を返し続けるので、回数の照合では送り直しを防げない
+        let(:credential) { client.get(challenge: challenge, user_verified: true, sign_count: 0) }
+        before do
+          post_create # taroさんでログインする
+          post_create
+        end
+
+        it "ログインに失敗し、ログアウトされる" do
+          expect(response).to redirect_to(root_path)
+          expect(flash[:alert]).to eq 'ログインに失敗しました。'
+          expect(session[:user_id]).to be_nil
+        end
+      end
+
       context "new で渡したものと違う値で返されたとき" do
         let(:credential) { client.get(user_verified: true) }
         before { post_create }
@@ -79,45 +94,47 @@ describe SessionsController, type: :controller do
       end
     end
 
-    context "homeさんからtaroさんにシングルログインで切り替えているとき" do
-      before do
-        login_as :taro
-        switched_from :home
-      end
+    context "パスワードでログインするとき" do
+      context "homeさんからtaroさんにシングルログインで切り替えているとき" do
+        before do
+          login_as :taro
+          switched_from :home
+        end
 
-      context "どちらのアカウントもあるとき" do
-        context "taroさんでログインし直したとき" do
-          before { post :create, params: {login: 'taro', password: 'taro'} }
+        context "どちらのアカウントもあるとき" do
+          context "taroさんでログインし直したとき" do
+            before { post :create, params: {login: 'taro', password: 'taro'} }
 
-          it "taroさんのまま、切り替えは終わる" do
-            expect(response).to redirect_to(home_path)
-            expect(session[:user_id]).to eq users(:taro).id
-            expect(session[:original_user_id]).to be_nil
+            it "taroさんのまま、切り替えは終わる" do
+              expect(response).to redirect_to(home_path)
+              expect(session[:user_id]).to eq users(:taro).id
+              expect(session[:original_user_id]).to be_nil
+            end
+          end
+
+          context "ログインに失敗したとき" do
+            before { post :create, params: {login: 'taro', password: 'wrong'} }
+
+            it "ログアウトされ、切り替えも終わる" do
+              expect(response).to redirect_to(root_path)
+              expect(flash[:alert]).to eq 'ログインに失敗しました。'
+              expect(session[:user_id]).to be_nil
+              expect(session[:original_user_id]).to be_nil
+            end
           end
         end
 
-        context "ログインに失敗したとき" do
-          before { post :create, params: {login: 'taro', password: 'wrong'} }
+        context "切り替え先のtaroさんのアカウントが削除されているとき" do
+          before { users(:taro).destroy }
 
-          it "ログアウトされ、切り替えも終わる" do
-            expect(response).to redirect_to(root_path)
-            expect(flash[:alert]).to eq 'ログインに失敗しました。'
-            expect(session[:user_id]).to be_nil
-            expect(session[:original_user_id]).to be_nil
-          end
-        end
-      end
+          context "ほかのユーザーでログインしたとき" do
+            before { post :create, params: {login: 'no_mobile_ident_user', password: 'test'} }
 
-      context "切り替え先のtaroさんのアカウントが削除されているとき" do
-        before { users(:taro).destroy }
-
-        context "ほかのユーザーでログインしたとき" do
-          before { post :create, params: {login: 'no_mobile_ident_user', password: 'test'} }
-
-          it "そのユーザーになり、切り替えは終わる" do
-            expect(response).to redirect_to(home_path)
-            expect(session[:user_id]).to eq users(:no_mobile_ident_user).id
-            expect(session[:original_user_id]).to be_nil
+            it "そのユーザーになり、切り替えは終わる" do
+              expect(response).to redirect_to(home_path)
+              expect(session[:user_id]).to eq users(:no_mobile_ident_user).id
+              expect(session[:original_user_id]).to be_nil
+            end
           end
         end
       end

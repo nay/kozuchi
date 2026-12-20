@@ -41,7 +41,7 @@ describe "パスキーでのログイン", type: :feature, js: true do
       expect(flash_notice).to have_content('ログアウトしました。')
     end
 
-    context "小槌に登録されているパスキーで" do
+    context "小槌に登録されているパスキーのとき" do
       context "「ログイン状態を記憶」にチェックせずに「パスキーでログイン」を押したとき" do
         before { click_button 'パスキーでログイン' }
 
@@ -65,15 +65,16 @@ describe "パスキーでのログイン", type: :feature, js: true do
       end
     end
 
-    context "小槌で削除されたパスキーで「パスキーでログイン」を押したとき" do
-      before do
-        users(:taro).passkeys.destroy_all
-        click_button 'パスキーでログイン'
-      end
+    context "小槌で削除されたパスキーのとき" do
+      before { users(:taro).passkeys.destroy_all }
 
-      it "ログインに失敗する" do
-        expect(page).to have_css('.alert-danger', text: 'ログインに失敗しました。')
-        expect(page).to have_current_path(root_path)
+      context "「パスキーでログイン」を押したとき" do
+        before { click_button 'パスキーでログイン' }
+
+        it "ログインに失敗する" do
+          expect(page).to have_css('.alert-danger', text: 'ログインに失敗しました。')
+          expect(page).to have_current_path(root_path)
+        end
       end
     end
   end
