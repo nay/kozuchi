@@ -67,6 +67,7 @@
               %li= link_to 'ログアウト', logout_path, :method => :delete
               - unless original_user
                 %li= link_to 'プロフィール', edit_user_path
+                %li= link_to Passkey.model_name.human, settings_passkeys_path
               - if original_user
                 %li.divider{role: 'presentation'}
                 %li= link_to "#{original_user.login}さんのアカウントへ戻る", single_login_path(login: original_user.login, to: single_login_destination), method: :put, data: {carry_deal_draft: true}
