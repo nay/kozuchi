@@ -82,7 +82,7 @@ describe Settings::PasskeysController, type: :controller do
       it "登録されず、一覧に戻される" do
         expect(response).to redirect_to(settings_passkeys_path)
         expect(flash[:alert]).to eq 'パスキーを登録できませんでした。お手数ですが、もう一度登録してください。'
-        expect(@current_user.passkeys.map(&:external_id)).not_to include(credential['id'])
+        expect(@current_user.passkeys.map(&:name)).not_to include(name)
       end
     end
 
@@ -123,6 +123,11 @@ describe Settings::PasskeysController, type: :controller do
       context "形の崩れた値が送られてきたとき" do
         let(:credential) { {'type' => 'invalid'} }
         before { post_create }
+        it_behaves_like '登録されず、一覧に戻される'
+      end
+
+      context "パスキーが送られてこなかったとき（ブラウザで JS が動かなかったなど）" do
+        before { post :create, params: {passkey: {name: name}} }
         it_behaves_like '登録されず、一覧に戻される'
       end
 
