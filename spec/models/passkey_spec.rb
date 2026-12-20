@@ -53,7 +53,7 @@ describe Passkey do
     end
 
     context "署名の回数が、記録より進んでいないとき（パスキーが複製された疑いがある）" do
-      let(:credential) { client.get(challenge: challenge, user_verified: true, sign_count: passkey.sign_count) }
+      let(:credential) { client.get(challenge: challenge, user_verified: true, sign_count: 10) }
       before { passkey.update!(sign_count: 10) }
 
       it "例外を出し、最終使用日時を記録しない" do

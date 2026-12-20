@@ -165,9 +165,9 @@ Rails.application.routes.draw do
   match '/signup' => 'users#create', :as => :signup_post, :via => :post # TODO: must be unified to signup
   controller :sessions do
     get '/login/new', action: :new, as: :new_login # パスキーでログインするときに端末に渡す値
-    match '/login', action: :create, :as => :login_post, :via => :post # TODO: change to login
-    match '/logout', action: :destroy, :as => :logout, :via => :delete
-    match '/singe_login', action: :update, :as => :single_login, :via => :put
+    post '/login', action: :create, as: :login_post # TODO: change to login
+    delete '/logout', action: :destroy, as: :logout
+    put '/singe_login', action: :update, as: :single_login
   end
   get '/activate/:activation_code' => 'users#activate', :as => :activate
   match '/privacy_policy' => 'users#privacy_policy', :as => :privacy_policy, :via => :get
