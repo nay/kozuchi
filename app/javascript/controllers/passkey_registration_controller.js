@@ -1,14 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
-
-// ArrayBuffer などを base64url の文字列にする。すでに文字列ならそのまま返す
-function base64url(value) {
-  if (typeof value === "string") return value
-  const bytes = value instanceof ArrayBuffer ? new Uint8Array(value) : new Uint8Array(value.buffer, value.byteOffset, value.byteLength)
-  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")
-}
+import { base64url } from "../webauthn"
 
 // サーバーで確かめるのに要る項目だけを JSON にする
-// パスワード管理ソフトの拡張機能が返す credential は、toJSON が無い、例外を出す、バッファを符号化せずに返す、といったことがあるので、toJSON は使わない
 function credentialToJSON(credential) {
   return {
     type: credential.type,
