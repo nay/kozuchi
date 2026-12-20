@@ -17,38 +17,57 @@ describe Settings::PasskeysController, type: :feature, js: true do
 
   include_context "太郎 logged in"
 
-  # ブラウザに、指紋認証などを済ませたことにする仮想の認証器をつなぐ
+  # ブラウザに、指紋認証などを済ませたことにする仮想の認証器をつなぎ、その ID を返す
   def add_virtual_authenticator
     browser_page = page.driver.browser.page
     browser_page.command("WebAuthn.enable", enableUI: false)
     browser_page.command("WebAuthn.addVirtualAuthenticator", options: {
       protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true
-    })
+    })['authenticatorId']
+  end
+
+  # 仮想の認証器（端末）に保存されているパスキーの数
+  def credentials_count_on_authenticator
+    page.driver.browser.page.command("WebAuthn.getCredentials", authenticatorId: @authenticator_id)['credentials'].size
   end
 
   describe "パスキーの登録" do
     before do
-      visit "/settings/passkeys"
-      add_virtual_authenticator
-      fill_in 'passkey_name', with: 'iPhone'
+      visit settings_passkeys_path
+      @authenticator_id = add_virtual_authenticator
+      fill_in 'passkey_name', with: name
       click_button '新しいパスキーを登録'
     end
 
-    it "登録され、一覧に出る" do
-      expect(flash_notice).to have_content('パスキー「iPhone」を登録しました。')
-      expect(page).to have_css('td', text: 'iPhone')
-      expect(users(:taro).passkeys.map(&:name)).to eq ['iPhone']
+    context "名前があるとき" do
+      let(:name) { 'iPhone' }
+
+      it "登録され、一覧に出る" do
+        expect(flash_notice).to have_content('パスキー「iPhone」を登録しました。')
+        expect(page).to have_css('td', text: 'iPhone')
+        expect(users(:taro).passkeys.map(&:name)).to eq ['iPhone']
+      end
+
+      context "同じ端末のパスキーを、もう一度登録しようとしたとき" do
+        before do
+          flash_notice # 1つ目の登録が済むのを待つ
+          fill_in 'passkey_name', with: 'iPhone2'
+          click_button '新しいパスキーを登録'
+        end
+        it "登録済みだと出て登録されず、登録のボタンはまた押せる" do
+          expect(page).to have_content('この端末のパスキーは、すでに登録されています。')
+          expect(page).to have_button('新しいパスキーを登録', disabled: false)
+          expect(users(:taro).passkeys.map(&:name)).to eq ['iPhone']
+        end
+      end
     end
 
-    context "同じ端末のパスキーを、もう一度登録しようとしたとき" do
-      before do
-        flash_notice # 1つ目の登録が済むのを待つ
-        fill_in 'passkey_name', with: 'iPhone2'
-        click_button '新しいパスキーを登録'
-      end
-      it "登録済みだと出て、登録されない" do
-        expect(page).to have_content('この端末のパスキーは、すでに登録されています。')
-        expect(users(:taro).passkeys.map(&:name)).to eq ['iPhone']
+    context "名前が空白だけのとき" do
+      let(:name) { '　' }
+      it "端末にパスキーが作られず、登録されない" do
+        expect(page).to have_css('input#passkey_name:invalid')
+        expect(credentials_count_on_authenticator).to eq 0
+        expect(users(:taro).passkeys).to be_empty
       end
     end
   end
@@ -56,7 +75,7 @@ describe Settings::PasskeysController, type: :feature, js: true do
   describe "パスキーの削除" do
     before do
       users(:taro).passkeys.create!(name: 'iPhone', external_id: 'taro-id', public_key: 'public-key')
-      visit "/settings/passkeys"
+      visit settings_passkeys_path
       accept_confirm { click_link '削除' }
     end
 

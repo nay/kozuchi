@@ -22,23 +22,27 @@ class Settings::PasskeysController < ApplicationController
   end
 
   def create
-    credential = WebAuthn::Credential.from_create(JSON.parse(params.require(:credential)))
-    credential.verify(session.delete(:passkey_creation_challenge), user_verification: true)
+    credential_json = params.require(:credential)
+    begin
+      credential = WebAuthn::Credential.from_create(JSON.parse(credential_json))
+      credential.verify(session.delete(:passkey_creation_challenge), user_verification: true)
+    rescue StandardError # 形の崩れた値には、WebAuthn::Error のほかにも、さまざまな例外が出るため
+      flash[:alert] = "パスキーを登録できませんでした。お手数ですが、もう一度登録してください。"
+      redirect_to settings_passkeys_path
+      return
+    end
     @passkey = Passkey.new(passkey_params.merge(user: current_user, external_id: credential.id, public_key: credential.public_key, sign_count: credential.sign_count))
     if @passkey.save
-      flash[:notice] = "パスキー「#{ERB::Util.h(@passkey.name)}」を登録しました。"
+      flash[:notice] = "パスキー「#{@passkey.name}」を登録しました。"
       redirect_to settings_passkeys_path
     else
       render :index
     end
-  rescue WebAuthn::Error, JSON::ParserError
-    flash[:alert] = "パスキーを登録できませんでした。お手数ですが、もう一度登録してください。"
-    redirect_to settings_passkeys_path
   end
 
   def destroy
     @passkey.destroy
-    flash[:notice] = "パスキー「#{ERB::Util.h(@passkey.name)}」を削除しました。"
+    flash[:notice] = "パスキー「#{@passkey.name}」を削除しました。"
     redirect_to settings_passkeys_path
   end
 

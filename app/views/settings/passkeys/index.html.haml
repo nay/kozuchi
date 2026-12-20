@@ -23,6 +23,8 @@
         使う端末やパスワード管理ソフトごとに登録できます。どの端末のパスキーか分かる名前を付けてください。
         %br
         パスキーを登録しても、パスワードでのログインもそのまま使えます。
+        %br
+        ここでパスキーを削除しても、端末やパスワード管理ソフトに保存されたパスキーは残ります。使わなくなったパスキーは、端末の側でも削除してください。
 
     .col-md-3
       .panel.panel-default
@@ -35,6 +37,6 @@
             = hidden_field_tag :credential, nil, data: {passkey_registration_target: 'credential'}
             .form-group
               = f.label :name
-              = f.text_field :name, required: true, placeholder: '例：iPhone', class: 'form-control'
+              = f.text_field :name, required: true, pattern: '.*\S.*', title: '空白だけの名前は付けられません', placeholder: '例：iPhone', class: 'form-control' # 空白だけの名前を、端末にパスキーを作る前に止める
             .form-group
-              = f.submit '新しいパスキーを登録', class: %w(btn btn-primary)
+              = f.submit '新しいパスキーを登録', class: %w(btn btn-primary), data: {disable_with: false, passkey_registration_target: 'submit'} # 押せない状態は passkey-registration が管理し、取り消されたら戻す

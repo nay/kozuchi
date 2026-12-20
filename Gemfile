@@ -16,6 +16,7 @@ gem 'rake'
 gem 'rails_autolink'
 gem 'jsbundling-rails'
 gem 'puma'
+gem 'webauthn'
 
 
 # Bundle gems for the local environment. Make sure to
@@ -37,5 +38,3 @@ end
 group :production do
   gem 'sendgrid-ruby'
 end
-
-gem "webauthn", "~> 3.5"
