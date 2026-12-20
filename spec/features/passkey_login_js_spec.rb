@@ -6,7 +6,7 @@ describe "パスキーでのログイン", type: :feature, js: true do
   include_context "パスキーを使えるブラウザ"
   include_context "太郎 logged in"
 
-  # taroさんが画面からパスキーを登録し、仮想の認証器（端末）と小槌の両方にパスキーがある状態にする（端末にパスキーを作るには、登録の手順を通すため、ここで作る）
+  # taroさんが画面からパスキーを登録し、仮想の認証器（端末）と小槌の両方にパスキーがある状態にする（端末にパスキーを作るには、登録の手順を通す必要があるので、画面から登録する）
   before do
     visit settings_passkeys_path
     add_virtual_authenticator
