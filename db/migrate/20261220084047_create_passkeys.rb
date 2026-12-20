@@ -1,5 +1,8 @@
 class CreatePasskeys < ActiveRecord::Migration[8.1]
   def change
+    add_column :users, :webauthn_user_handle, :string
+    add_index :users, :webauthn_user_handle, unique: true
+
     create_table :passkeys do |t|
       t.references :user, null: false, foreign_key: true
       t.string :external_id, null: false, index: { unique: true }
