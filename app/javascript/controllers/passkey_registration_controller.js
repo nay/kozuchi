@@ -1,18 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
-import { base64url } from "../webauthn"
-
-// サーバーで確かめるのに要る項目だけを JSON にする
-function credentialToJSON(credential) {
-  return {
-    type: credential.type,
-    id: credential.id,
-    rawId: base64url(credential.rawId),
-    response: {
-      clientDataJSON: base64url(credential.response.clientDataJSON),
-      attestationObject: base64url(credential.response.attestationObject),
-    },
-  }
-}
+import { credentialToJSON } from "../webauthn"
 
 // 端末にパスキーを作らせ、その結果を添えてフォームを送る
 export default class extends Controller {
@@ -41,7 +28,7 @@ export default class extends Controller {
       }
       const options = PublicKeyCredential.parseCreationOptionsFromJSON(await response.json())
       const credential = await navigator.credentials.create({ publicKey: options })
-      this.credentialTarget.value = JSON.stringify(credentialToJSON(credential))
+      this.credentialTarget.value = JSON.stringify(credentialToJSON(credential, ["attestationObject"]))
       this.formTarget.submit() // submit() は submit イベントを起こさないので、register は繰り返し呼ばれない
     } catch (error) {
       if (error.name === "NotAllowedError") {
