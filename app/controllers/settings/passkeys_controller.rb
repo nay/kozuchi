@@ -22,13 +22,12 @@ class Settings::PasskeysController < ApplicationController
   end
 
   def create
+    challenge = session.delete(:passkey_creation_challenge) # どの道を通っても、同じ値を2回使えないようにする
     begin
       credential = WebAuthn::Credential.from_create(JSON.parse(params.require(:credential)))
-      credential.verify(session.delete(:passkey_creation_challenge), user_verification: true)
+      credential.verify(challenge, user_verification: true)
     rescue StandardError => e # 形の崩れた値には、WebAuthn::Error のほかにも、さまざまな例外が出るため
-      logger.warn "パスキーを登録できませんでした: #{e.class}: #{e.message}" # ROOT_URL の設定の誤り（WebAuthn::OriginVerificationError）などに気づけるようにする
-      flash[:alert] = "パスキーを登録できませんでした。お手数ですが、もう一度登録してください。"
-      redirect_to settings_passkeys_path
+      reject_registration(e)
       return
     end
     @passkey = Passkey.new(passkey_params.merge(user: current_user, external_id: credential.id, public_key: credential.public_key, sign_count: credential.sign_count))
@@ -38,6 +37,8 @@ class Settings::PasskeysController < ApplicationController
     else
       render :index
     end
+  rescue ActiveRecord::RecordNotUnique => e # 同じパスキーが続けて送られたときなど
+    reject_registration(e)
   end
 
   def destroy
@@ -47,6 +48,12 @@ class Settings::PasskeysController < ApplicationController
   end
 
   private
+
+  def reject_registration(error)
+    logger.warn "パスキーを登録できませんでした: #{error.class}: #{error.message}" # ROOT_URL の設定の誤り（WebAuthn::OriginVerificationError）などに気づけるようにする
+    flash[:alert] = "#{Passkey.model_name.human}を登録できませんでした。お手数ですが、もう一度登録してください。"
+    redirect_to settings_passkeys_path
+  end
 
   def passkey_params
     params.require(:passkey).permit(:name)

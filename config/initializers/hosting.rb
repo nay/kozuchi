@@ -1,6 +1,6 @@
 # Hosting Configurations
 
-# パスキーを受け付けるオリジンにも使う。ブラウザで開く URL と完全に同じ値（末尾に / を付けない。www の有無もそろえる）にすること。違うと、パスキーの登録もログインもできない
+# パスキーを受け付けるオリジン（スキーム・ホスト・ポート）と rp_id にも使う。ブラウザで開く URL と、スキーム・ホスト・ポート（www の有無も）をそろえること。違うと、パスキーの登録もログインもできない。ホストを変えると、登録済みのパスキーはすべて使えなくなる
 ROOT_URL                               = ENV['ROOT_URL']                                || "http://localhost:3000"
 SUPPORT_EMAIL_ADDRESS                  = ENV['SUPPORT_EMAIL_ADDRESS']                   || "support@example.com"
 

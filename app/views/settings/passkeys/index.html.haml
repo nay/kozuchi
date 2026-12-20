@@ -2,7 +2,7 @@
   .row
     .col-md-9
       - if current_user.passkeys.empty?
-        %p パスキーは登録されていません。
+        %p= "#{Passkey.model_name.human}は登録されていません。"
       - else
         %table.table
           %tr
@@ -15,7 +15,7 @@
               %td= passkey.name
               %td= l(passkey.created_at.to_date)
               %td= passkey.last_used_at ? l(passkey.last_used_at.to_date) : '未使用'
-              %td= link_to '削除', settings_passkey_path(passkey), method: :delete, class: %w(btn btn-danger), data: {confirm: "パスキー「#{passkey.name}」を削除します。よろしいですか？"}
+              %td= link_to '削除', settings_passkey_path(passkey), method: :delete, class: %w(btn btn-danger), data: {confirm: "#{Passkey.model_name.human}「#{passkey.name}」を削除します。よろしいですか？"}
       %h3 パスキーの解説
       %p
         パスキーを登録すると、パスワードを入力する代わりに、端末の指紋認証や顔認証、画面ロックの解除などでログインできるようになります。
@@ -28,7 +28,7 @@
 
     .col-md-3
       .panel.panel-default
-        .panel-heading パスキーを登録
+        .panel-heading= "#{Passkey.model_name.human}を登録"
         .panel-body{data: {controller: 'passkey-registration', action: 'pageshow@window->passkey-registration#enable', passkey_registration_options_url_value: new_settings_passkey_path(format: :json)}}
           = error_messages_for :passkey
           %p.hidden{data: {passkey_registration_target: 'unsupported'}} お使いのブラウザは、パスキーに対応していません。
@@ -39,4 +39,4 @@
               = f.label :name
               = f.text_field :name, required: true, pattern: '.*\S.*', title: '空白だけの名前は付けられません', placeholder: '例：iPhone', class: 'form-control' # 空白だけの名前はサーバーで断られるが、そのときには端末に使えないパスキーができて残ってしまうので、作る前に止める
             .form-group
-              = f.submit '新しいパスキーを登録', class: %w(btn btn-primary), data: {disable_with: false, passkey_registration_target: 'submit'} # 押せない状態は passkey-registration が管理し、取り消されたら戻す
+              = f.submit "新しい#{Passkey.model_name.human}を登録", class: %w(btn btn-primary), data: {disable_with: false, passkey_registration_target: 'submit'} # 押せない状態は passkey-registration が管理し、取り消されたら戻す

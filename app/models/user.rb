@@ -279,8 +279,9 @@ class User < ApplicationRecord
   # パスキーの持ち主を表す値。端末にも保存されるので、ログインIDなどではなくランダムな値にする
   def ensure_webauthn_user_handle
     return if webauthn_user_handle
-    self.webauthn_user_handle = WebAuthn.generate_user_handle
-    save(:validate => false)
+    # 2つの画面から同時に呼ばれても、端末に渡す値と保存する値が食い違わないよう、まだ無いときだけ書き、保存された値を読み直す
+    User.where(id: id, webauthn_user_handle: nil).update_all(webauthn_user_handle: WebAuthn.generate_user_handle)
+    self.webauthn_user_handle = User.where(id: id).pick(:webauthn_user_handle)
   end
   
   def change_password(password, password_confirmation)

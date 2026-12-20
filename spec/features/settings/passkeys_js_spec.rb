@@ -7,12 +7,15 @@ describe Settings::PasskeysController, type: :feature, js: true do
   before do
     origin = "http://localhost:#{Capybara.current_session.server.port}"
     @allowed_origins = WebAuthn.configuration.allowed_origins
+    @rp_id = WebAuthn.configuration.rp_id
     Capybara.app_host = origin
     WebAuthn.configuration.allowed_origins = [origin]
+    WebAuthn.configuration.rp_id = 'localhost'
   end
   after do
     Capybara.app_host = nil
     WebAuthn.configuration.allowed_origins = @allowed_origins
+    WebAuthn.configuration.rp_id = @rp_id
   end
 
   include_context "太郎 logged in"
