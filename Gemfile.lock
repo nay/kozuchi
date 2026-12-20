@@ -399,7 +399,7 @@ DEPENDENCIES
   sassc-rails
   sendgrid-ruby
   timecop
-  webauthn (~> 3.5)
+  webauthn
 
 RUBY VERSION
   ruby 4.0.10

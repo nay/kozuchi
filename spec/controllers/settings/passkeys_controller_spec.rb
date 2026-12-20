@@ -120,6 +120,12 @@ describe Settings::PasskeysController, type: :controller do
         it_behaves_like '登録されず、一覧に戻される'
       end
 
+      context "形の崩れた値が送られてきたとき" do
+        let(:credential) { {'type' => 'invalid'} }
+        before { post_create }
+        it_behaves_like '登録されず、一覧に戻される'
+      end
+
       context "new で渡した値で、すでに別のパスキーを登録したとき" do
         before do
           post :create, params: {passkey: {name: 'iPad'}, credential: client.create(challenge: challenge, user_verified: true).to_json}
