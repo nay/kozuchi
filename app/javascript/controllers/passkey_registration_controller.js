@@ -50,7 +50,7 @@ export default class extends Controller {
         this.showMessage("この端末のパスキーは、すでに登録されています。")
       } else if (error.name !== "NotAllowedError") {
         this.showMessage("パスキーを登録できませんでした。お手数ですが、もう一度登録してください。")
-        // ROOT_URL のホストを誤って設定すると、ブラウザが SecurityError で止め、サーバーには何も届かない。立てた人が気づけるよう、コンソールに残す
+        // ROOT_URL のホストを、開いたページのホストともその親ドメインとも違うものに設定すると、ブラウザが SecurityError で止め、サーバーには何も届かない。立てた人が気づけるよう、コンソールに残す
         console.error(error)
       }
       this.submitTarget.disabled = false
