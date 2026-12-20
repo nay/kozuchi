@@ -42,7 +42,7 @@ export default class extends Controller {
 
   // ログインの後にブラウザの「戻る」で戻ると、押せないまま、前の結果や失敗の文言が残ったままになり、自動入力の要求も止まっているため
   reset(event) {
-    this.buttonTarget.disabled = false
+    if (!this.fetchingAutofillOptions) this.buttonTarget.disabled = false // 自動入力のチャレンジを受け取っている途中なら、受け取り終わったときに押せるようになるので、ここでは戻さない
     this.credentialTarget.value = ""
     this.messageTarget.classList.add("hidden")
     if (event.persisted && this.autofillAbortController) this.startAutofill() // パスキーに対応していないブラウザでは始めない（autofillAbortController が無い）
@@ -57,10 +57,12 @@ export default class extends Controller {
     try {
       // session にはチャレンジが 1 つしか残らないので、ここで取りに行ったチャレンジが session に入り終わるまで、ボタンからもう一つ取りに行かせない
       this.buttonTarget.disabled = true
+      this.fetchingAutofillOptions = true
       let publicKey
       try {
         publicKey = await this.fetchRequestOptions()
       } finally {
+        this.fetchingAutofillOptions = false
         this.buttonTarget.disabled = false
       }
       await this.authenticate({ publicKey, mediation: "conditional", signal })
