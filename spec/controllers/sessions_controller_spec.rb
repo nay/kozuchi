@@ -24,7 +24,7 @@ describe SessionsController, type: :controller do
       # 端末（client）に作らせて、taroさんが登録したパスキー
       let!(:passkey) do
         created = WebAuthn::Credential.from_create(client.create(user_verified: true))
-        users(:taro).passkeys.create!(name: 'iPhone', external_id: created.id, public_key: created.public_key, sign_count: created.sign_count)
+        users(:taro).passkeys.create!(name: 'iPhone', external_id: created.id, public_key: created.public_key, sign_count: 0)
       end
 
       before { session[:passkey_request_challenge] = challenge }
@@ -37,37 +37,39 @@ describe SessionsController, type: :controller do
       context "new で渡した値で、端末で本人確認（指紋認証など）をして返されたとき" do
         let(:credential) { client.get(challenge: challenge, user_verified: true) }
 
-        context "「ログイン状態を記憶」にチェックしていなかったとき" do
-          before { post_create }
-          it "パスキーの持ち主のtaroさんでログインし、最終使用日時が記録され、ログイン状態は記憶しない" do
-            expect(response).to redirect_to(home_path)
-            expect(session[:user_id]).to eq users(:taro).id
-            expect(passkey.reload.last_used_at).to be_present
-            expect(cookies[:auth_token]).to be_nil
+        context "初めて送られてきたとき" do
+          context "「ログイン状態を記憶」にチェックしていなかったとき" do
+            before { post_create }
+            it "パスキーの持ち主のtaroさんでログインし、最終使用日時が記録され、ログイン状態は記憶しない" do
+              expect(response).to redirect_to(home_path)
+              expect(session[:user_id]).to eq users(:taro).id
+              expect(passkey.reload.last_used_at).to be_present
+              expect(cookies[:auth_token]).to be_nil
+            end
+          end
+
+          context "「ログイン状態を記憶」にチェックしていたとき" do
+            before { post_create(remember_me: '1') }
+            it "パスキーの持ち主のtaroさんでログインし、ログイン状態を記憶する" do
+              expect(session[:user_id]).to eq users(:taro).id
+              expect(cookies[:auth_token]).to eq users(:taro).reload.remember_token
+            end
           end
         end
 
-        context "「ログイン状態を記憶」にチェックしていたとき" do
-          before { post_create(remember_me: '1') }
-          it "パスキーの持ち主のtaroさんでログインし、ログイン状態を記憶する" do
-            expect(session[:user_id]).to eq users(:taro).id
-            expect(cookies[:auth_token]).to eq users(:taro).reload.remember_token
+        context "ログインに使われたあと、もう一度送られてきたとき" do
+          # 使った回数を数えない端末（同期するパスキーなど）は 0 を返し続けるので、回数の照合では送り直しを防げない
+          let(:credential) { client.get(challenge: challenge, user_verified: true, sign_count: 0) }
+          before do
+            post_create # taroさんでログインする
+            post_create
           end
-        end
-      end
 
-      context "ログインに使われた値が、もう一度送られてきたとき" do
-        # 使った回数を数えない端末（同期するパスキーなど）は 0 を返し続けるので、回数の照合では送り直しを防げない
-        let(:credential) { client.get(challenge: challenge, user_verified: true, sign_count: 0) }
-        before do
-          post_create # taroさんでログインする
-          post_create
-        end
-
-        it "ログインに失敗し、ログアウトされる" do
-          expect(response).to redirect_to(root_path)
-          expect(flash[:alert]).to eq 'ログインに失敗しました。'
-          expect(session[:user_id]).to be_nil
+          it "ログインに失敗し、ログアウトされる" do
+            expect(response).to redirect_to(root_path)
+            expect(flash[:alert]).to eq 'ログインに失敗しました。'
+            expect(session[:user_id]).to be_nil
+          end
         end
       end
 

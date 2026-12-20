@@ -11,7 +11,7 @@ describe Passkey do
     # 端末（client）に作らせて、taroさんが登録したパスキー
     let!(:passkey) do
       created = WebAuthn::Credential.from_create(client.create(user_verified: true))
-      users(:taro).passkeys.create!(name: 'iPhone', external_id: created.id, public_key: created.public_key, sign_count: created.sign_count)
+      users(:taro).passkeys.create!(name: 'iPhone', external_id: created.id, public_key: created.public_key, sign_count: 0)
     end
 
     context "渡した値で、端末で本人確認（指紋認証など）をして返されたとき" do
