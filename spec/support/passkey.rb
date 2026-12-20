@@ -23,9 +23,4 @@ shared_context "パスキーを使えるブラウザ" do
       protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true
     })['authenticatorId']
   end
-
-  # 仮想の認証器（端末）に保存されているパスキーの数
-  def credentials_count_on_authenticator
-    page.driver.browser.page.command("WebAuthn.getCredentials", authenticatorId: @authenticator_id)['credentials'].size
-  end
 end

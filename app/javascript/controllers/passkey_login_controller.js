@@ -5,7 +5,7 @@ import { credentialToJSON } from "../webauthn"
 // 端末が返した結果をログインのフォームに入れて送るので、「ログイン状態を記憶」のチェックも一緒に届く
 export default class extends Controller {
   static targets = ["credential", "button", "message"]
-  static values = { optionsUrl: String }
+  static values = { optionsUrl: String, failureMessage: String }
 
   connect() {
     if (!window.PublicKeyCredential?.parseRequestOptionsFromJSON) {
@@ -31,7 +31,7 @@ export default class extends Controller {
         // 利用者が取り消したときにも出るので、画面には何も出さない。タイムアウトなど、取り消し以外で出たときに調べられるよう、コンソールには残す
         console.warn(error)
       } else {
-        this.messageTarget.textContent = "パスキーでログインできませんでした。お手数ですが、もう一度お試しください。"
+        this.messageTarget.textContent = this.failureMessageValue
         this.messageTarget.classList.remove("hidden")
         console.error(error)
       }
@@ -40,10 +40,11 @@ export default class extends Controller {
     }
   }
 
-  // ログインの後にブラウザの「戻る」で戻ると、押せないまま、前の結果が入ったまま残り、自動入力の要求も止まっているため
+  // ログインの後にブラウザの「戻る」で戻ると、押せないまま、前の結果や失敗の文言が残ったままになり、自動入力の要求も止まっているため
   reset(event) {
     this.buttonTarget.disabled = false
     this.credentialTarget.value = ""
+    this.messageTarget.classList.add("hidden")
     if (event.persisted && this.autofillAbortController) this.startAutofill() // パスキーに対応していないブラウザでは始めない（autofillAbortController が無い）
   }
 

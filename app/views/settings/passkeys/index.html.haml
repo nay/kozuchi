@@ -29,7 +29,7 @@
     .col-md-3
       .panel.panel-default
         .panel-heading= "#{Passkey.model_name.human}を登録"
-        .panel-body{data: {controller: 'passkey-registration', action: 'pageshow@window->passkey-registration#enable', passkey_registration_options_url_value: new_settings_passkey_path(format: :json)}}
+        .panel-body{data: {controller: 'passkey-registration', action: 'pageshow@window->passkey-registration#enable', passkey_registration_options_url_value: new_settings_passkey_path(format: :json), passkey_registration_duplicate_message_value: "この端末の#{Passkey.model_name.human}は、すでに登録されています。", passkey_registration_failure_message_value: "#{Passkey.model_name.human}を登録できませんでした。お手数ですが、もう一度登録してください。"}}
           = error_messages_for :passkey
           %p.hidden{data: {passkey_registration_target: 'unsupported'}} お使いのブラウザは、パスキーに対応していません。
           %p.text-danger.hidden{data: {passkey_registration_target: 'message'}}
