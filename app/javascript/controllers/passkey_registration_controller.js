@@ -41,7 +41,7 @@ export default class extends Controller {
 
     try {
       const response = await fetch(this.optionsUrlValue, { headers: { Accept: "application/json" }, redirect: "manual" })
-      if (response.type === "opaqueredirect" || response.status === 401) { // 切り替え中やログアウトで転送されるとき。開き直せば、転送先の画面に理由が出る
+      if (response.type === "opaqueredirect" || response.status === 401) { // 切り替え中や、切り替え元・先のアカウントが消えたときは転送され、ログインしていないときは 401 が返る。どちらも登録できないので、開き直してホームやログインの画面に移す（切り替え中のときは、操作できない理由も出る）
         location.reload()
         return
       }
