@@ -3,36 +3,8 @@ require 'spec_helper'
 describe Settings::PasskeysController, type: :feature, js: true do
   fixtures :users, :accounts, :preferences
 
-  # パスキーは IP アドレスのホストでは作れないので、localhost で開く。受け付けるオリジンも合わせる
-  before do
-    origin = "http://localhost:#{Capybara.current_session.server.port}"
-    @allowed_origins = WebAuthn.configuration.allowed_origins
-    @rp_id = WebAuthn.configuration.rp_id
-    Capybara.app_host = origin
-    WebAuthn.configuration.allowed_origins = [origin]
-    WebAuthn.configuration.rp_id = 'localhost'
-  end
-  after do
-    Capybara.app_host = nil
-    WebAuthn.configuration.allowed_origins = @allowed_origins
-    WebAuthn.configuration.rp_id = @rp_id
-  end
-
+  include_context "パスキーを使えるブラウザ"
   include_context "太郎 logged in"
-
-  # ブラウザに、指紋認証などを済ませたことにする仮想の認証器をつなぎ、その ID を返す
-  def add_virtual_authenticator
-    browser_page = page.driver.browser.page
-    browser_page.command("WebAuthn.enable", enableUI: false)
-    browser_page.command("WebAuthn.addVirtualAuthenticator", options: {
-      protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true
-    })['authenticatorId']
-  end
-
-  # 仮想の認証器（端末）に保存されているパスキーの数
-  def credentials_count_on_authenticator
-    page.driver.browser.page.command("WebAuthn.getCredentials", authenticatorId: @authenticator_id)['credentials'].size
-  end
 
   describe "パスキーの登録" do
     before do

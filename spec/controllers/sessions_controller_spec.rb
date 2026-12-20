@@ -1,10 +1,80 @@
 require File.expand_path(File.dirname(__FILE__) + '/../spec_helper')
 require File.expand_path(File.dirname(__FILE__) + '/../controller_spec_helper')
+require 'webauthn/fake_client'
 
 describe SessionsController, type: :controller do
   fixtures :users, :preferences
 
+  describe "new" do
+    before { get :new, format: :json }
+
+    it "端末に保存されたパスキーから選ばせる値を返し、チャレンジを session に残す" do
+      options = JSON.parse(response.body)
+      expect(options['challenge']).to eq session[:passkey_request_challenge]
+      expect(options['allowCredentials']).to be_empty
+      expect(options['userVerification']).to eq 'required'
+    end
+  end
+
   describe "create" do
+    context "パスキーでログインするとき" do
+      let(:client) { WebAuthn::FakeClient.new(WebAuthn.configuration.allowed_origins.first) }
+      # new で端末に渡し、session に残した値
+      let(:challenge) { WebAuthn::Credential.options_for_get.challenge }
+      let(:remember_me) { nil } # 「ログイン状態を記憶」のチェック。チェックしていなければ送られない
+      # 端末（client）に作らせて、taroさんが登録したパスキー
+      let!(:passkey) do
+        created = WebAuthn::Credential.from_create(client.create(user_verified: true))
+        users(:taro).passkeys.create!(name: 'iPhone', external_id: created.id, public_key: created.public_key, sign_count: created.sign_count)
+      end
+
+      before do
+        session[:passkey_request_challenge] = challenge
+        post :create, params: {credential: credential.to_json, remember_me: remember_me}
+      end
+
+      context "new で渡した値で、端末で本人確認（指紋認証など）をして返されたとき" do
+        let(:credential) { client.get(challenge: challenge, user_verified: true) }
+
+        context "「ログイン状態を記憶」にチェックしていなかったとき" do
+          it "パスキーの持ち主のtaroさんでログインし、最終使用日時が記録され、ログイン状態は記憶しない" do
+            expect(response).to redirect_to(home_path)
+            expect(session[:user_id]).to eq users(:taro).id
+            expect(passkey.reload.last_used_at).to be_present
+            expect(cookies[:auth_token]).to be_nil
+          end
+        end
+
+        context "「ログイン状態を記憶」にチェックしていたとき" do
+          let(:remember_me) { '1' }
+          it "パスキーの持ち主のtaroさんでログインし、ログイン状態を記憶する" do
+            expect(session[:user_id]).to eq users(:taro).id
+            expect(cookies[:auth_token]).to eq users(:taro).reload.remember_token
+          end
+        end
+      end
+
+      context "new で渡したものと違う値で返されたとき" do
+        let(:credential) { client.get(user_verified: true) }
+
+        it "ログインに失敗する" do
+          expect(response).to redirect_to(root_path)
+          expect(flash[:alert]).to eq 'ログインに失敗しました。'
+          expect(session[:user_id]).to be_nil
+        end
+      end
+
+      context "形の崩れた値が送られてきたとき" do
+        let(:credential) { {'type' => 'invalid'} }
+
+        it "ログインに失敗する" do
+          expect(response).to redirect_to(root_path)
+          expect(flash[:alert]).to eq 'ログインに失敗しました。'
+          expect(session[:user_id]).to be_nil
+        end
+      end
+    end
+
     context "homeさんからtaroさんにシングルログインで切り替えているとき" do
       before do
         login_as :taro
