@@ -29,7 +29,7 @@
     .col-md-3
       .panel.panel-default
         .panel-heading パスキーを登録
-        .panel-body{data: {controller: 'passkey-registration', passkey_registration_options_url_value: new_settings_passkey_path(format: :json)}}
+        .panel-body{data: {controller: 'passkey-registration', action: 'pageshow@window->passkey-registration#enable', passkey_registration_options_url_value: new_settings_passkey_path(format: :json)}}
           = error_messages_for :passkey
           %p.hidden{data: {passkey_registration_target: 'unsupported'}} お使いのブラウザは、パスキーに対応していません。
           %p.text-danger.hidden{data: {passkey_registration_target: 'message'}}
@@ -37,6 +37,6 @@
             = hidden_field_tag :credential, nil, data: {passkey_registration_target: 'credential'}
             .form-group
               = f.label :name
-              = f.text_field :name, required: true, pattern: '.*\S.*', title: '空白だけの名前は付けられません', placeholder: '例：iPhone', class: 'form-control' # 空白だけの名前を、端末にパスキーを作る前に止める
+              = f.text_field :name, required: true, pattern: '.*\S.*', title: '空白だけの名前は付けられません', placeholder: '例：iPhone', class: 'form-control' # 空白だけの名前はサーバーで断られるが、そのときには端末に使えないパスキーができて残ってしまうので、作る前に止める
             .form-group
               = f.submit '新しいパスキーを登録', class: %w(btn btn-primary), data: {disable_with: false, passkey_registration_target: 'submit'} # 押せない状態は passkey-registration が管理し、取り消されたら戻す

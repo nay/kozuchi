@@ -64,10 +64,14 @@ describe Settings::PasskeysController, type: :feature, js: true do
 
     context "名前が空白だけのとき" do
       let(:name) { '　' }
-      it "端末にパスキーが作られず、登録されない" do
+      it "送られず、端末にもパスキーが作られない" do
         expect(page).to have_css('input#passkey_name:invalid')
-        expect(credentials_count_on_authenticator).to eq 0
-        expect(users(:taro).passkeys).to be_empty
+        # 名前を直して登録できたときに、端末のパスキーがその1つだけなら、空白だけの名前では作られていない
+        fill_in 'passkey_name', with: 'iPhone'
+        click_button '新しいパスキーを登録'
+        expect(flash_notice).to have_content('パスキー「iPhone」を登録しました。')
+        expect(credentials_count_on_authenticator).to eq 1
+        expect(users(:taro).passkeys.map(&:name)).to eq ['iPhone']
       end
     end
   end
