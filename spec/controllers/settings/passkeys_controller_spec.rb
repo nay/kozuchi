@@ -90,7 +90,6 @@ describe Settings::PasskeysController, type: :controller do
         let(:credential) { client.create(challenge: challenge, user_verified: true) }
 
         context "名前があるとき" do
-          let(:name) { 'iPhone' }
           before { post_create }
           it "登録され、一覧に戻される" do
             expect(response).to redirect_to(settings_passkeys_path)
