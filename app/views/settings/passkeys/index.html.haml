@@ -16,7 +16,7 @@
               %td= l(passkey.created_at.to_date)
               %td= passkey.last_used_at ? l(passkey.last_used_at.to_date) : '未使用'
               %td= link_to '削除', settings_passkey_path(passkey), method: :delete, class: %w(btn btn-danger), data: {confirm: "#{Passkey.model_name.human}「#{passkey.name}」を削除します。よろしいですか？"}
-      %h3 パスキーの解説
+      %h3= "#{Passkey.model_name.human}の解説"
       %p
         パスキーを登録すると、パスワードを入力する代わりに、端末の指紋認証や顔認証、画面ロックの解除などでログインできるようになります。
         %br

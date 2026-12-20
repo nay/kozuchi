@@ -37,7 +37,7 @@ class Settings::PasskeysController < ApplicationController
     else
       render :index
     end
-  rescue ActiveRecord::RecordNotUnique => e # 同じパスキーが続けて送られたときなど
+  rescue ActiveRecord::RecordNotUnique => e # 同じパスキーの登録が同時に届いたときや、細工された値で ID が重なったとき
     reject_registration(e)
   end
 
