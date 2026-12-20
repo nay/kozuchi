@@ -73,7 +73,7 @@ class SessionsController < ApplicationController
   private
 
   def authenticate_with_passkey
-    challenge = session.delete(:passkey_request_challenge) # 確かめる途中で例外が出ても、同じチャレンジを続けて使えないよう、先に消す
+    challenge = session.delete(:passkey_request_challenge) # 確かめる途中で例外が出ても、同じチャレンジを続けて使えないよう、先に消す（同時に届いたリクエストどうしは、どちらも消す前の session を読むので防げない）
     Passkey.authenticate(JSON.parse(params[:credential]), challenge)&.user
   rescue StandardError => e
     logger.warn "パスキーでログインできませんでした: #{e.class}: #{e.message}" # ROOT_URL の設定の誤り（WebAuthn::OriginVerificationError）などに気づけるようにする

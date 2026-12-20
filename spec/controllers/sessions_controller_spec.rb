@@ -61,7 +61,8 @@ describe SessionsController, type: :controller do
           # 使った回数を数えない端末（同期するパスキーなど）は 0 を返し続けるので、回数の照合では送り直しを防げない
           let(:credential) { client.get(challenge: challenge, user_verified: true, sign_count: 0) }
           before do
-            post_create # taroさんでログインする
+            post_create
+            expect(session[:user_id]).to eq users(:taro).id # 1回目でログインできていないと、2回目が断られることを確かめられない
             post_create
           end
 
