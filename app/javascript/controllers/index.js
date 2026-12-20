@@ -9,3 +9,6 @@ application.register("calendar", CalendarController)
 import DealDateController from "./deal_date_controller"
 application.register("deal-date", DealDateController)
 
+
+import PasskeyRegistrationController from "./passkey_registration_controller"
+application.register("passkey-registration", PasskeyRegistrationController)

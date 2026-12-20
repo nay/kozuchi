@@ -37,3 +37,5 @@ end
 group :production do
   gem 'sendgrid-ruby'
 end
+
+gem "webauthn", "~> 3.5"

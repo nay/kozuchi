@@ -20,6 +20,7 @@ ja:
       pattern/deal: "記入パターン"
       preferences: "設定"  #g
       settlement: "決済"  #g
+      passkey: "パスキー"
       single_login: "シングルログイン"
       submitted_settlement: "提出された決済"  #g
       user: "ユーザー"  #g
@@ -224,6 +225,11 @@ ja:
         result_entry: "結果エントリ"  #g
         submitted_settlement: "提出された決済"  #g
         account: "アカウント"  #g
+
+      passkey:
+        name: "名前"
+        created_at: "登録日"
+        last_used_at: "最終使用日"
 
       single_login:
         login: "ログインID"

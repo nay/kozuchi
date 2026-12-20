@@ -54,6 +54,9 @@ Rails.application.routes.draw do
 
     # シングルログイン
     resources :single_logins, :only => [:index, :create, :destroy]
+
+    # パスキー
+    resources :passkeys, only: [:index, :new, :create, :destroy]
   end
 
   # DealPatternsController
