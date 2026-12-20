@@ -45,10 +45,12 @@ export default class extends Controller {
       this.credentialTarget.value = JSON.stringify(credentialToJSON(credential))
       this.formTarget.submit() // submit() は submit イベントを起こさないので、register は繰り返し呼ばれない
     } catch (error) {
-      // 利用者が取り消したとき（NotAllowedError）は、何も出さない
-      if (error.name === "InvalidStateError") {
+      if (error.name === "NotAllowedError") {
+        // 利用者が取り消したときにも出るので、画面には何も出さない。タイムアウトなど、取り消し以外で出たときに調べられるよう、コンソールには残す
+        console.warn(error)
+      } else if (error.name === "InvalidStateError") {
         this.showMessage("この端末のパスキーは、すでに登録されています。")
-      } else if (error.name !== "NotAllowedError") {
+      } else {
         this.showMessage("パスキーを登録できませんでした。お手数ですが、もう一度登録してください。")
         // ROOT_URL のホストを、開いたページのホストともその親ドメインとも違うものに設定すると、ブラウザが SecurityError で止め、サーバーには何も届かない。立てた人が気づけるよう、コンソールに残す
         console.error(error)
