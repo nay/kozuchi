@@ -15,12 +15,12 @@ describe Passkey do
     end
 
     context "渡した値で、端末で本人確認（指紋認証など）をして返されたとき" do
-      let(:credential) { client.get(challenge: challenge, user_verified: true) }
+      let(:credential) { client.get(challenge: challenge, user_verified: true, sign_count: 5) }
 
       it "使われたパスキーを返し、署名の回数と最終使用日時を記録する" do
         expect(Passkey.authenticate(credential, challenge)).to eq passkey
         passkey.reload
-        expect(passkey.sign_count).to eq WebAuthn::Credential.from_get(credential).sign_count
+        expect(passkey.sign_count).to eq 5
         expect(passkey.last_used_at).to be_present
       end
     end
