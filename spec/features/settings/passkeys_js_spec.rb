@@ -91,7 +91,7 @@ describe Settings::PasskeysController, type: :feature, js: true do
           visit home_path
           click_button 'taroさんでログイン中'
           click_link 'hanakoさんのアカウントへ移動'
-          expect(flash_notice).to have_content('hanakoさんの家計簿に移動しました。')
+          expect(flash_notice).to have_content('hanakoさんの家計簿に移動しました。') # 切り替えが済むのを待つ
         end
         fill_in 'passkey_name', with: 'iPhone'
         click_button '新しいパスキーを登録'
