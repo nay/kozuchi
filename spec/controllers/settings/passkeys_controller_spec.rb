@@ -66,10 +66,9 @@ describe Settings::PasskeysController, type: :controller do
   end
 
   describe "create" do
-    let(:client) { WebAuthn::FakeClient.new(ROOT_URL) }
+    let(:client) { WebAuthn::FakeClient.new(WebAuthn.configuration.allowed_origins.first) }
     # new で端末に渡し、session に残した値
     let(:challenge) { WebAuthn::Credential.options_for_create(user: {id: 'user-handle', name: 'taro'}).challenge }
-    let(:credential) { client.create(challenge: challenge, user_verified: true) }
     let(:name) { 'iPhone' }
 
     before { session[:passkey_creation_challenge] = challenge }
@@ -88,7 +87,10 @@ describe Settings::PasskeysController, type: :controller do
 
     context "シングルログインで切り替えていないとき" do
       context "new で渡した値で、端末で本人確認（指紋認証など）をして作られたパスキーのとき" do
+        let(:credential) { client.create(challenge: challenge, user_verified: true) }
+
         context "名前があるとき" do
+          let(:name) { 'iPhone' }
           before { post_create }
           it "登録され、一覧に戻される" do
             expect(response).to redirect_to(settings_passkeys_path)
@@ -126,12 +128,22 @@ describe Settings::PasskeysController, type: :controller do
         it_behaves_like '登録されず、一覧に戻される'
       end
 
+      context "登録済みのパスキーと同じ ID のパスキーが送られてきたとき" do
+        let(:credential) { client.create(challenge: challenge, user_verified: true) }
+        before do
+          users(:hanako).passkeys.create!(name: 'iPad', external_id: credential['id'], public_key: 'public-key')
+          post_create
+        end
+        it_behaves_like '登録されず、一覧に戻される'
+      end
+
       context "パスキーが送られてこなかったとき（ブラウザで JS が動かなかったなど）" do
         before { post :create, params: {passkey: {name: name}} }
         it_behaves_like '登録されず、一覧に戻される'
       end
 
       context "new で渡した値で、すでに別のパスキーを登録したとき" do
+        let(:credential) { client.create(challenge: challenge, user_verified: true) }
         before do
           post :create, params: {passkey: {name: 'iPad'}, credential: client.create(challenge: challenge, user_verified: true).to_json}
           post_create
@@ -141,6 +153,7 @@ describe Settings::PasskeysController, type: :controller do
     end
 
     context "homeさんからシングルログインで切り替えているとき" do
+      let(:credential) { client.create(challenge: challenge, user_verified: true) }
       before do
         switched_from :home
         post_create
@@ -153,7 +166,7 @@ describe Settings::PasskeysController, type: :controller do
   end
 
   describe "destroy" do
-    let!(:passkey) { @current_user.passkeys.create!(name: 'iPhone', external_id: 'taro-id', public_key: 'public-key') }
+    let(:passkey) { @current_user.passkeys.create!(name: 'iPhone', external_id: 'taro-id', public_key: 'public-key') }
 
     context "シングルログインで切り替えていないとき" do
       context "自分のパスキーのとき" do
