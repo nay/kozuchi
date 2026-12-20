@@ -4,7 +4,7 @@ import { credentialToJSON } from "../webauthn"
 // 端末にパスキーを作らせ、その結果を添えてフォームを送る
 export default class extends Controller {
   static targets = ["form", "credential", "submit", "unsupported", "message"]
-  static values = { optionsUrl: String }
+  static values = { optionsUrl: String, duplicateMessage: String, failureMessage: String }
 
   connect() {
     if (!window.PublicKeyCredential?.parseCreationOptionsFromJSON) {
@@ -35,9 +35,9 @@ export default class extends Controller {
         // 利用者が取り消したときにも出るので、画面には何も出さない。タイムアウトなど、取り消し以外で出たときに調べられるよう、コンソールには残す
         console.warn(error)
       } else if (error.name === "InvalidStateError") {
-        this.showMessage("この端末のパスキーは、すでに登録されています。")
+        this.showMessage(this.duplicateMessageValue)
       } else {
-        this.showMessage("パスキーを登録できませんでした。お手数ですが、もう一度登録してください。")
+        this.showMessage(this.failureMessageValue)
         // ROOT_URL のホストを、開いたページのホストともその親ドメインとも違うものに設定すると、ブラウザが SecurityError で止め、サーバーには何も届かない。立てた人が気づけるよう、コンソールに残す
         console.error(error)
       }

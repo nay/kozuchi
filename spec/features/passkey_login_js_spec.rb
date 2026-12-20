@@ -41,29 +41,31 @@ describe "パスキーでのログイン", type: :feature, js: true do
       expect(flash_notice).to have_content('ログアウトしました。')
     end
 
-    context "「ログイン状態を記憶」にチェックせずに「パスキーでログイン」を押したとき" do
-      before { click_button 'パスキーでログイン' }
+    context "小槌に登録されているパスキーで" do
+      context "「ログイン状態を記憶」にチェックせずに「パスキーでログイン」を押したとき" do
+        before { click_button 'パスキーでログイン' }
 
-      it "taroさんでログインし、ログイン状態は記憶しない" do
-        expect(page).to have_button('taroさんでログイン中')
-        expect(page).to have_current_path(home_path)
-        expect(page.driver.browser.cookies['auth_token']).to be_nil
+        it "taroさんでログインし、ログイン状態は記憶しない" do
+          expect(page).to have_button('taroさんでログイン中')
+          expect(page).to have_current_path(home_path)
+          expect(page.driver.browser.cookies['auth_token']).to be_nil
+        end
+      end
+
+      context "「ログイン状態を記憶」にチェックして「パスキーでログイン」を押したとき" do
+        before do
+          check 'remember_me'
+          click_button 'パスキーでログイン'
+        end
+
+        it "taroさんでログインし、ログイン状態を記憶する" do
+          expect(page).to have_button('taroさんでログイン中')
+          expect(page.driver.browser.cookies['auth_token'].value).to eq users(:taro).reload.remember_token
+        end
       end
     end
 
-    context "「ログイン状態を記憶」にチェックして「パスキーでログイン」を押したとき" do
-      before do
-        check 'remember_me'
-        click_button 'パスキーでログイン'
-      end
-
-      it "taroさんでログインし、ログイン状態を記憶する" do
-        expect(page).to have_button('taroさんでログイン中')
-        expect(page.driver.browser.cookies['auth_token'].value).to eq users(:taro).reload.remember_token
-      end
-    end
-
-    context "端末のパスキーが小槌で削除されていて、「パスキーでログイン」を押したとき" do
+    context "小槌で削除されたパスキーで「パスキーでログイン」を押したとき" do
       before do
         users(:taro).passkeys.destroy_all
         click_button 'パスキーでログイン'

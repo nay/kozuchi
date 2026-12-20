@@ -11,7 +11,7 @@
         %p.home= link_to "#{current_user.login}さんのホームへ", home_path, class: %w(btn btn-primary)
       - else
         %h3 アカウントをお持ちの方
-        = form_tag login_post_path, roll: 'form', data: {controller: 'passkey-login', action: 'pageshow@window->passkey-login#reset', passkey_login_options_url_value: new_login_path(format: :json)} do
+        = form_tag login_post_path, roll: 'form', data: {controller: 'passkey-login', action: 'pageshow@window->passkey-login#reset', passkey_login_options_url_value: new_login_path(format: :json), passkey_login_failure_message_value: "#{Passkey.model_name.human}でログインできませんでした。お手数ですが、もう一度お試しください。"} do
           = hidden_field_tag :credential, nil, data: {passkey_login_target: 'credential'}
           %p.text-danger.hidden{data: {passkey_login_target: 'message'}}
           .form-group

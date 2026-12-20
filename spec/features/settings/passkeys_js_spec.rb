@@ -6,6 +6,11 @@ describe Settings::PasskeysController, type: :feature, js: true do
   include_context "パスキーを使えるブラウザ"
   include_context "太郎 logged in"
 
+  # 仮想の認証器（端末）に保存されているパスキーの数
+  def credentials_count_on_authenticator
+    page.driver.browser.page.command("WebAuthn.getCredentials", authenticatorId: @authenticator_id)['credentials'].size
+  end
+
   describe "パスキーの登録" do
     before do
       visit settings_passkeys_path
