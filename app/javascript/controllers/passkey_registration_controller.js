@@ -30,6 +30,7 @@ export default class extends Controller {
     if (!window.PublicKeyCredential?.parseCreationOptionsFromJSON) {
       this.formTarget.classList.add("hidden")
       this.unsupportedTarget.classList.remove("hidden")
+      if (!window.isSecureContext) console.warn("パスキーは、https か localhost で開いたページでしか使えません。")
     }
   }
 
@@ -39,7 +40,11 @@ export default class extends Controller {
     this.submitTarget.disabled = true // 端末での操作が済むまで、続けて押されないようにする
 
     try {
-      const response = await fetch(this.optionsUrlValue, { headers: { Accept: "application/json" } })
+      const response = await fetch(this.optionsUrlValue, { headers: { Accept: "application/json" }, redirect: "manual" })
+      if (response.type === "opaqueredirect" || response.status === 401) { // 切り替え中やログアウトで転送されるとき。開き直せば、転送先の画面に理由が出る
+        location.reload()
+        return
+      }
       const options = PublicKeyCredential.parseCreationOptionsFromJSON(await response.json())
       const credential = await navigator.credentials.create({ publicKey: options })
       this.credentialTarget.value = JSON.stringify(credentialToJSON(credential))
