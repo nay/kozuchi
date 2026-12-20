@@ -1,20 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
-import { base64url } from "../webauthn"
-
-// サーバーで確かめるのに要る項目だけを JSON にする
-function credentialToJSON(credential) {
-  return {
-    type: credential.type,
-    id: credential.id,
-    rawId: base64url(credential.rawId),
-    response: {
-      clientDataJSON: base64url(credential.response.clientDataJSON),
-      authenticatorData: base64url(credential.response.authenticatorData),
-      signature: base64url(credential.response.signature),
-      userHandle: credential.response.userHandle && base64url(credential.response.userHandle),
-    },
-  }
-}
+import { credentialToJSON } from "../webauthn"
 
 // 端末のパスキーでログインする。「パスキーでログイン」ボタンのほか、ログインID 欄の自動入力の候補からも選べるようにする
 // 端末が返した結果をログインのフォームに入れて送るので、「ログイン状態を記憶」のチェックも一緒に届く
@@ -38,37 +23,11 @@ export default class extends Controller {
   async login() {
     this.autofillAbortController?.abort() // 自動入力の候補を出している間は、ほかのパスキーの要求を始められないため
     this.buttonTarget.disabled = true // 端末での操作が済むまで、続けて押されないようにする
-    if (await this.authenticate({})) return
-    this.buttonTarget.disabled = false
-    this.startAutofill() // 取り消されたときなどに、自動入力の候補にまた出るようにする
-  }
-
-  // ログインの後にブラウザの「戻る」で戻ると、押せないまま、前の結果が入ったまま残るため
-  reset() {
-    this.buttonTarget.disabled = false
-    this.credentialTarget.value = ""
-  }
-
-  async startAutofill() {
-    if (!await PublicKeyCredential.isConditionalMediationAvailable?.()) return
-    this.autofillAbortController = new AbortController()
-    this.authenticate({ mediation: "conditional", signal: this.autofillAbortController.signal })
-  }
-
-  // 端末にパスキーを選ばせ、選ばれたらフォームを送って true を返す
-  async authenticate(requestOptions) {
     this.messageTarget.classList.add("hidden")
     try {
-      const response = await fetch(this.optionsUrlValue, { headers: { Accept: "application/json" } })
-      const publicKey = PublicKeyCredential.parseRequestOptionsFromJSON(await response.json())
-      const credential = await navigator.credentials.get({ publicKey, ...requestOptions })
-      this.credentialTarget.value = JSON.stringify(credentialToJSON(credential))
-      this.element.submit() // submit() は submit イベントを起こさないので、パスワードの入力を求める処理を通らない
-      return true
+      await this.authenticate({})
     } catch (error) {
-      if (error.name === "AbortError") {
-        // ボタンが押されて、自動入力の要求を止めたとき
-      } else if (error.name === "NotAllowedError") {
+      if (error.name === "NotAllowedError") {
         // 利用者が取り消したときにも出るので、画面には何も出さない。タイムアウトなど、取り消し以外で出たときに調べられるよう、コンソールには残す
         console.warn(error)
       } else {
@@ -76,7 +35,36 @@ export default class extends Controller {
         this.messageTarget.classList.remove("hidden")
         console.error(error)
       }
-      return false
+      this.buttonTarget.disabled = false
+      this.startAutofill() // 自動入力の候補にまた出るようにする
     }
+  }
+
+  // ログインの後にブラウザの「戻る」で戻ると、押せないまま、前の結果が入ったまま残り、自動入力の要求も止まっているため
+  reset(event) {
+    this.buttonTarget.disabled = false
+    this.credentialTarget.value = ""
+    if (event.persisted && this.autofillAbortController) this.startAutofill() // パスキーに対応していないブラウザでは始めない（autofillAbortController が無い）
+  }
+
+  async startAutofill() {
+    this.autofillAbortController?.abort()
+    this.autofillAbortController = new AbortController() // 対応しているかを確かめている間にボタンが押されても、止められるよう、先に作る
+    const { signal } = this.autofillAbortController
+    if (!await PublicKeyCredential.isConditionalMediationAvailable?.()) return
+    try {
+      await this.authenticate({ mediation: "conditional", signal })
+    } catch (error) {
+      if (error.name !== "AbortError") console.warn(error) // 利用者が操作しなくても始まるので、失敗しても画面には出さない
+    }
+  }
+
+  // 端末にパスキーを選ばせ、選ばれたらフォームを送る
+  async authenticate(requestOptions) {
+    const response = await fetch(this.optionsUrlValue, { headers: { Accept: "application/json" }, signal: requestOptions.signal })
+    const publicKey = PublicKeyCredential.parseRequestOptionsFromJSON(await response.json())
+    const credential = await navigator.credentials.get({ publicKey, ...requestOptions })
+    this.credentialTarget.value = JSON.stringify(credentialToJSON(credential, ["authenticatorData", "signature", "userHandle"]))
+    this.element.submit() // ログインのボタンを押さずに送るので、パスワードの入力を求める処理（welcome.js）を通らない
   }
 }

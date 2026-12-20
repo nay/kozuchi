@@ -9,7 +9,7 @@ describe "パスキーでのログイン", type: :feature, js: true do
   # taroさんが、仮想の認証器（端末）にパスキーを作って登録した状態にする
   before do
     visit settings_passkeys_path
-    @authenticator_id = add_virtual_authenticator
+    add_virtual_authenticator
     fill_in 'passkey_name', with: 'iPhone'
     click_button '新しいパスキーを登録'
     expect(flash_notice).to have_content('パスキー「iPhone」を登録しました。') # 登録が済むのを待つ
