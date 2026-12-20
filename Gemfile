@@ -16,6 +16,7 @@ gem 'rake'
 gem 'rails_autolink'
 gem 'jsbundling-rails'
 gem 'puma'
+gem 'webauthn'
 
 
 # Bundle gems for the local environment. Make sure to
