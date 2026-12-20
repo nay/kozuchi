@@ -25,7 +25,7 @@ export default class extends Controller {
     this.buttonTarget.disabled = true // 端末での操作が済むまで、続けて押されないようにする
     this.messageTarget.classList.add("hidden")
     try {
-      await this.authenticate({})
+      await this.authenticate({ publicKey: await this.fetchRequestOptions() })
     } catch (error) {
       if (error.name === "NotAllowedError") {
         // 利用者が取り消したときにも出るので、画面には何も出さない。タイムアウトなど、取り消し以外で出たときに調べられるよう、コンソールには残す
@@ -53,18 +53,31 @@ export default class extends Controller {
     this.autofillAbortController = new AbortController() // 対応しているかを確かめている間にボタンが押されても、止められるよう、先に作る
     const { signal } = this.autofillAbortController
     if (!await PublicKeyCredential.isConditionalMediationAvailable?.()) return
+    if (signal.aborted) return // 確かめている間にボタンが押されたときは、取りに行かない
     try {
-      await this.authenticate({ mediation: "conditional", signal })
+      // session にはチャレンジが 1 つしか残らないので、ここで取りに行ったチャレンジが session に入り終わるまで、ボタンからもう一つ取りに行かせない
+      this.buttonTarget.disabled = true
+      let publicKey
+      try {
+        publicKey = await this.fetchRequestOptions()
+      } finally {
+        this.buttonTarget.disabled = false
+      }
+      await this.authenticate({ publicKey, mediation: "conditional", signal })
     } catch (error) {
       if (error.name !== "AbortError") console.warn(error) // 利用者が操作しなくても始まるので、失敗しても画面には出さない
     }
   }
 
+  // チャレンジを受け取る。途中で取り消しても、サーバーでは処理が続いてチャレンジが session に入るので、signal を渡さないこと
+  async fetchRequestOptions() {
+    const response = await fetch(this.optionsUrlValue, { headers: { Accept: "application/json" } })
+    return PublicKeyCredential.parseRequestOptionsFromJSON(await response.json())
+  }
+
   // 端末にパスキーを選ばせ、選ばれたらフォームを送る
   async authenticate(requestOptions) {
-    const response = await fetch(this.optionsUrlValue, { headers: { Accept: "application/json" }, signal: requestOptions.signal })
-    const publicKey = PublicKeyCredential.parseRequestOptionsFromJSON(await response.json())
-    const credential = await navigator.credentials.get({ publicKey, ...requestOptions })
+    const credential = await navigator.credentials.get(requestOptions)
     this.credentialTarget.value = JSON.stringify(credentialToJSON(credential, ["authenticatorData", "signature", "userHandle"]))
     this.element.submit() // ログインのボタンを押さずに送るので、パスワードの入力を求める処理（welcome.js）を通らない
   }
