@@ -22,7 +22,7 @@ class Settings::PasskeysController < ApplicationController
   end
 
   def create
-    challenge = session.delete(:passkey_creation_challenge) # どの道を通っても、同じ値を2回使えないようにする
+    challenge = session.delete(:passkey_creation_challenge) # 確かめる途中で例外が出ても、同じチャレンジを続けて使えないよう、begin の前で消す（同時に届いたリクエストどうしは、どちらも消す前の session を読むので防げない）
     begin
       credential = WebAuthn::Credential.from_create(JSON.parse(params.require(:credential)))
       credential.verify(challenge, user_verification: true)
