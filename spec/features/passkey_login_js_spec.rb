@@ -9,7 +9,7 @@ describe "パスキーでのログイン", type: :feature, js: true do
   # taroさんが画面からパスキーを登録し、仮想の認証器（端末）と小槌の両方にパスキーがある状態にする
   before do
     visit settings_passkeys_path
-    add_virtual_authenticator
+    @authenticator_id = add_virtual_authenticator
     fill_in 'passkey_name', with: 'iPhone'
     click_button '新しいパスキーを登録'
     expect(flash_notice).to have_content('パスキー「iPhone」を登録しました。') # 登録が済むのを待つ
@@ -30,6 +30,32 @@ describe "パスキーでのログイン", type: :feature, js: true do
         expect(page).to have_button('taroさんでログイン中')
         expect(page).to have_current_path(home_path)
         expect(users(:taro).passkeys.first.last_used_at).to be_present
+      end
+    end
+
+    # 仮想の認証器は自動入力の要求にすぐ応えるので、端末からパスキーを消して、利用者が候補を選ばずにいる状態にする
+    context "利用者が自動入力の候補からパスキーを選ばずにいるとき" do
+      before { page.driver.browser.page.command("WebAuthn.clearCredentials", authenticatorId: @authenticator_id) }
+
+      context "ログイン画面を開き、自動入力に使うチャレンジを受け取っている途中のとき" do
+        let(:release_challenge) { Queue.new }
+
+        # チャレンジの受け取りはすぐ終わるので、release_challenge に入れるまで、ブラウザに受け取らせずに止めておく
+        before do
+          page.driver.browser.network.intercept(pattern: "*/login/new.json*")
+          page.driver.browser.on(:request) do |request|
+            release_challenge.pop(timeout: 10)
+            request.continue
+          end
+          log_out
+        end
+        after { release_challenge << true } # 途中で失敗しても、止めたままにしない
+
+        it "受け取り終わるまで「パスキーでログイン」を押せず、受け取り終わると押せるようになる" do
+          expect(page).to have_button('パスキーでログイン', disabled: true)
+          release_challenge << true
+          expect(page).to have_button('パスキーでログイン', disabled: false)
+        end
       end
     end
   end
