@@ -2,7 +2,7 @@ class Settings::PasskeysController < ApplicationController
   menu_group "設定"
   menu Passkey.model_name.human
 
-  before_action :reject_while_switched # パスキーは、相手がパスワードを変えた後もログインできてしまうため
+  before_action :reject_while_switched # パスキーは自分の本来のアカウントに対してしか設定できない（切り替え先のアカウントに設定できると、アカウントの持ち主がログインの許可のコントロール権を持つという原則が崩れるため）
   before_action :find_passkey, only: :destroy
 
   def index
