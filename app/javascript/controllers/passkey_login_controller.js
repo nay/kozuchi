@@ -62,8 +62,11 @@ export default class extends Controller {
       try {
         publicKey = await this.fetchRequestOptions()
       } finally {
-        this.fetchingAutofillOptions = false
-        this.buttonTarget.disabled = false
+        // 受け取っている途中で次の受け取りが始まったとき（bfcache から戻ったときなど）は、ボタンとフラグをあとの受け取りに任せる
+        if (this.autofillAbortController.signal === signal) {
+          this.fetchingAutofillOptions = false
+          this.buttonTarget.disabled = false
+        }
       }
       await this.authenticate({ publicKey, mediation: "conditional", signal })
     } catch (error) {
