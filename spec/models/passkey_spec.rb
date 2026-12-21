@@ -14,7 +14,7 @@ describe Passkey do
       users(:taro).passkeys.create!(name: 'iPhone', external_id: created.id, public_key: created.public_key, sign_count: 0)
     end
 
-    context "渡した値に、端末で本人確認（指紋認証など）をして署名して返されたとき" do
+    context "渡した値に、端末で本人確認（指紋認証など）をして署名し、記録より進んだ署名の回数を付けて返されたとき" do
       let(:credential) { client.get(challenge: challenge, user_verified: true, sign_count: 5) }
 
       it "使われたパスキーを返し、署名の回数と最終使用日時を記録する" do
@@ -52,7 +52,7 @@ describe Passkey do
       end
     end
 
-    context "署名の回数が、記録より進んでいないとき（パスキーが複製された疑いがある）" do
+    context "記録より進んでいない署名の回数を付けて返されたとき（パスキーが複製された疑いがある）" do
       let(:credential) { client.get(challenge: challenge, user_verified: true, sign_count: 10) }
       before { passkey.update!(sign_count: 10) }
 
