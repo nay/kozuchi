@@ -25,6 +25,15 @@ describe Passkey do
       end
     end
 
+    context "渡した値に、端末で本人確認をして署名し、記録と同じ 0 の署名の回数を付けて返されたとき（回数を数えない端末）" do
+      let(:credential) { client.get(challenge: challenge, user_verified: true, sign_count: 0) }
+
+      it "使われたパスキーを返し、最終使用日時を記録する" do
+        expect(Passkey.authenticate(credential, challenge)).to eq passkey
+        expect(passkey.reload.last_used_at).to be_present
+      end
+    end
+
     context "登録されていないパスキーで返されたとき" do
       let(:credential) { client.get(challenge: challenge, user_verified: true) }
       before { passkey.destroy }
@@ -52,7 +61,7 @@ describe Passkey do
       end
     end
 
-    context "記録より進んでいない署名の回数を付けて返されたとき（パスキーが複製された疑いがある）" do
+    context "記録した署名の回数が 1 以上で、それより進んでいない回数を付けて返されたとき（パスキーが複製された疑いがある）" do
       let(:credential) { client.get(challenge: challenge, user_verified: true, sign_count: 10) }
       before { passkey.update!(sign_count: 10) }
 
