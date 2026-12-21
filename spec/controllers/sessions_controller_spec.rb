@@ -34,7 +34,7 @@ describe SessionsController, type: :controller do
         post :create, params: {credential: credential.to_json, remember_me: remember_me}
       end
 
-      context "new で渡した値で、端末で本人確認（指紋認証など）をして返されたとき" do
+      context "new で渡した値に、端末で本人確認（指紋認証など）をして署名した結果が送られてきたとき" do
         let(:credential) { client.get(challenge: challenge, user_verified: true) }
 
         context "初めて送られてきたとき" do
@@ -74,7 +74,7 @@ describe SessionsController, type: :controller do
         end
       end
 
-      context "new で渡したものと違う値で返されたとき" do
+      context "new で渡したものと違う値に署名した結果が送られてきたとき" do
         let(:credential) { client.get(user_verified: true) }
         before { post_create }
 
