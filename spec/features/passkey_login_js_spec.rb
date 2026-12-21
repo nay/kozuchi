@@ -22,8 +22,8 @@ describe "パスキーでのログイン", type: :feature, js: true do
   end
 
   context "ログインID 欄の自動入力の候補にパスキーを出せるブラウザのとき" do
-    # 仮想の認証器は、自動入力の要求にも、選ぶ操作を待たずにすぐ応えるので、ログイン画面に戻れば候補から選んだのと同じことになる
-    context "ログイン画面で、自動入力の候補からパスキーを選んだとき" do
+    # 仮想の認証器は、自動入力の要求にも、選ぶ操作を待たずにすぐ応える。そのため、ログイン画面に戻れば候補から選んだのと同じことになり、選ばずにいる状態は端末からパスキーを消して作る
+    context "利用者が自動入力の候補からパスキーを選んだとき" do
       before { log_out }
 
       it "taroさんでログインし、パスキーの最終使用日時が記録される" do
@@ -33,7 +33,6 @@ describe "パスキーでのログイン", type: :feature, js: true do
       end
     end
 
-    # 仮想の認証器は自動入力の要求にすぐ応えるので、端末からパスキーを消して、利用者が候補を選ばずにいる状態にする
     context "利用者が自動入力の候補からパスキーを選ばずにいるとき" do
       before { page.driver.browser.page.command("WebAuthn.clearCredentials", authenticatorId: @authenticator_id) }
 
