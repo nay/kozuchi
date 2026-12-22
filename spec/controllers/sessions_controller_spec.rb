@@ -89,11 +89,11 @@ describe SessionsController, type: :controller do
         end
       end
 
-      context "new で渡したものと違う値に署名した結果が送られてきたとき" do
+      context "登録されているパスキーで、new で渡したものと違う値に署名した結果が送られてきたとき" do
         let(:credential) { client.get(user_verified: true) }
         before { post_create }
 
-        it "ログインに失敗するが、登録されているパスキーなので、端末に知らせるための ID は次の画面に渡さない" do
+        it "ログインに失敗し、端末に知らせるためのパスキーの ID は次の画面に渡さない" do
           expect(response).to redirect_to(root_path)
           expect(flash[:alert]).to eq 'ログインに失敗しました。'
           expect(flash[:unknown_passkey_id]).to be_nil
