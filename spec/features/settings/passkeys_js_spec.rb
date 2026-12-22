@@ -6,11 +6,6 @@ describe Settings::PasskeysController, type: :feature, js: true do
   include_context "パスキーを使えるブラウザ"
   include_context "太郎 logged in"
 
-  # 仮想の認証器（端末）に保存されているパスキーの数
-  def credentials_count_on_authenticator
-    page.driver.browser.page.command("WebAuthn.getCredentials", authenticatorId: @authenticator_id)['credentials'].size
-  end
-
   describe "パスキーの登録" do
     before do
       visit settings_passkeys_path
@@ -84,14 +79,19 @@ describe Settings::PasskeysController, type: :feature, js: true do
 
   describe "パスキーの削除" do
     before do
-      users(:taro).passkeys.create!(name: 'iPhone', external_id: 'taro-id', public_key: 'public-key')
       visit settings_passkeys_path
+      @authenticator_id = add_virtual_authenticator
+      fill_in 'passkey_name', with: 'iPhone'
+      click_button '新しいパスキーを登録'
+      expect(flash_notice).to have_content('パスキー「iPhone」を登録しました。') # 登録が済むのを待つ
+      expect(credentials_count_on_authenticator).to eq 1
       accept_confirm { click_link '削除' }
     end
 
-    it "削除され、一覧から消える" do
+    it "削除され、一覧からも端末からも消える" do
       expect(flash_notice).to have_content('パスキー「iPhone」を削除しました。')
       expect(page).to have_content('パスキーは登録されていません。')
+      expect_no_credentials_on_authenticator
     end
   end
 end

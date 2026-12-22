@@ -96,9 +96,10 @@ describe "パスキーでのログイン", type: :feature, js: true do
       context "「パスキーでログイン」を押したとき" do
         before { click_button 'パスキーでログイン' }
 
-        it "ログインに失敗する" do
+        it "ログインに失敗し、端末からもそのパスキーが消える" do
           expect(page).to have_css('.alert-danger', text: 'ログインに失敗しました。')
           expect(page).to have_current_path(root_path)
+          expect_no_credentials_on_authenticator
         end
       end
     end

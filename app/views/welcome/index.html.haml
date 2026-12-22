@@ -10,6 +10,8 @@
       - if current_user
         %p.home= link_to "#{current_user.login}さんのホームへ", home_path, class: %w(btn btn-primary)
       - else
+        - if flash[:unknown_passkey_id]
+          %div{data: {controller: 'passkey-signal', passkey_signal_method_value: 'signalUnknownCredential', passkey_signal_options_value: {rpId: WebAuthn.configuration.rp_id, credentialId: flash[:unknown_passkey_id]}.to_json}}
         %h3 アカウントをお持ちの方
         = form_tag login_post_path, roll: 'form', data: {controller: 'passkey-login', action: 'pageshow@window->passkey-login#reset', passkey_login_options_url_value: new_login_path(format: :json), passkey_login_failure_message_value: "#{Passkey.model_name.human}でログインできませんでした。お手数ですが、もう一度お試しください。"} do
           = hidden_field_tag :credential, nil, data: {passkey_login_target: 'credential'}

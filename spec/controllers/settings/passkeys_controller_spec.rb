@@ -19,9 +19,10 @@ describe Settings::PasskeysController, type: :controller do
 
   describe "index" do
     context "シングルログインで切り替えていないとき" do
-      it "成功する" do
+      it "成功し、「戻る」などで古い一覧が出て端末に知らされないよう、ブラウザに保存させない" do
         get :index
         expect(response).to be_successful
+        expect(response.headers['Cache-Control']).to include('no-store')
       end
     end
 
