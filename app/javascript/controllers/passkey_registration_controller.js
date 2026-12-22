@@ -1,30 +1,10 @@
 import { Controller } from "@hotwired/stimulus"
-
-// ArrayBuffer などを base64url の文字列にする。すでに文字列ならそのまま返す
-function base64url(value) {
-  if (typeof value === "string") return value
-  const bytes = value instanceof ArrayBuffer ? new Uint8Array(value) : new Uint8Array(value.buffer, value.byteOffset, value.byteLength)
-  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")
-}
-
-// サーバーで確かめるのに要る項目だけを JSON にする
-// パスワード管理ソフトの拡張機能が返す credential は、toJSON が無い、例外を出す、バッファを符号化せずに返す、といったことがあるので、toJSON は使わない
-function credentialToJSON(credential) {
-  return {
-    type: credential.type,
-    id: credential.id,
-    rawId: base64url(credential.rawId),
-    response: {
-      clientDataJSON: base64url(credential.response.clientDataJSON),
-      attestationObject: base64url(credential.response.attestationObject),
-    },
-  }
-}
+import { credentialToJSON } from "../webauthn"
 
 // 端末にパスキーを作らせ、その結果を添えてフォームを送る
 export default class extends Controller {
   static targets = ["form", "credential", "submit", "unsupported", "message"]
-  static values = { optionsUrl: String }
+  static values = { optionsUrl: String, duplicateMessage: String, failureMessage: String }
 
   connect() {
     if (!window.PublicKeyCredential?.parseCreationOptionsFromJSON) {
@@ -48,16 +28,16 @@ export default class extends Controller {
       }
       const options = PublicKeyCredential.parseCreationOptionsFromJSON(await response.json())
       const credential = await navigator.credentials.create({ publicKey: options })
-      this.credentialTarget.value = JSON.stringify(credentialToJSON(credential))
+      this.credentialTarget.value = JSON.stringify(credentialToJSON(credential, ["attestationObject"]))
       this.formTarget.submit() // submit() は submit イベントを起こさないので、register は繰り返し呼ばれない
     } catch (error) {
       if (error.name === "NotAllowedError") {
         // 利用者が取り消したときにも出るので、画面には何も出さない。タイムアウトなど、取り消し以外で出たときに調べられるよう、コンソールには残す
         console.warn(error)
       } else if (error.name === "InvalidStateError") {
-        this.showMessage("この端末のパスキーは、すでに登録されています。")
+        this.showMessage(this.duplicateMessageValue)
       } else {
-        this.showMessage("パスキーを登録できませんでした。お手数ですが、もう一度登録してください。")
+        this.showMessage(this.failureMessageValue)
         // ROOT_URL のホストを、開いたページのホストともその親ドメインとも違うものに設定すると、ブラウザが SecurityError で止め、サーバーには何も届かない。立てた人が気づけるよう、コンソールに残す
         console.error(error)
       }

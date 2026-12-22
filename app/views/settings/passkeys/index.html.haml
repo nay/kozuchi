@@ -18,20 +18,20 @@
               %td= link_to '削除', settings_passkey_path(passkey), method: :delete, class: %w(btn btn-danger), data: {confirm: "#{Passkey.model_name.human}「#{passkey.name}」を削除します。よろしいですか？"}
       %h3= "#{Passkey.model_name.human}の解説"
       %p
-        パスキーを登録すると、パスワードを入力する代わりに、端末の指紋認証や顔認証、画面ロックの解除などでログインできるようになります。
+        #{Passkey.model_name.human}を登録すると、パスワードを入力する代わりに、端末の指紋認証や顔認証、画面ロックの解除などでログインできるようになります。
         %br
-        使う端末やパスワード管理ソフトごとに登録できます。どの端末のパスキーか分かる名前を付けてください。
+        使う端末やパスワード管理ソフトごとに登録できます。どの端末の#{Passkey.model_name.human}か分かる名前を付けてください。
         %br
-        パスキーを登録しても、パスワードでのログインもそのまま使えます。
+        #{Passkey.model_name.human}を登録しても、パスワードでのログインもそのまま使えます。
         %br
-        ここでパスキーを削除しても、端末やパスワード管理ソフトに保存されたパスキーは残ります。使わなくなったパスキーは、端末の側でも削除してください。
+        ここで#{Passkey.model_name.human}を削除しても、端末やパスワード管理ソフトに保存された#{Passkey.model_name.human}は残ります。使わなくなった#{Passkey.model_name.human}は、端末の側でも削除してください。
 
     .col-md-3
       .panel.panel-default
         .panel-heading= "#{Passkey.model_name.human}を登録"
-        .panel-body{data: {controller: 'passkey-registration', action: 'pageshow@window->passkey-registration#enable', passkey_registration_options_url_value: new_settings_passkey_path(format: :json)}}
+        .panel-body{data: {controller: 'passkey-registration', action: 'pageshow@window->passkey-registration#enable', passkey_registration_options_url_value: new_settings_passkey_path(format: :json), passkey_registration_duplicate_message_value: "この端末の#{Passkey.model_name.human}は、すでに登録されています。", passkey_registration_failure_message_value: "#{Passkey.model_name.human}を登録できませんでした。お手数ですが、もう一度登録してください。"}}
           = error_messages_for :passkey
-          %p.hidden{data: {passkey_registration_target: 'unsupported'}} お使いのブラウザは、パスキーに対応していません。
+          %p.hidden{data: {passkey_registration_target: 'unsupported'}} お使いのブラウザは、#{Passkey.model_name.human}に対応していません。
           %p.text-danger.hidden{data: {passkey_registration_target: 'message'}}
           = form_for @passkey, url: settings_passkeys_path, html: {data: {passkey_registration_target: 'form', action: 'submit->passkey-registration#register'}} do |f|
             = hidden_field_tag :credential, nil, data: {passkey_registration_target: 'credential'}
