@@ -4,15 +4,17 @@ class SessionsController < ApplicationController
   skip_before_action :log_out_if_switching_user_missing, only: [:create, :destroy] # ログインもログアウトも、切り替えの状態にかかわらず切り替えを終わらせる
   before_action :reject_while_switched, only: :update, unless: :switching_to_original_or_current_user? # 切り替え中は、切り替え先のユーザーのシングルログイン設定を使えない
   
-  # functional test のために残している
+  # パスキーでログインするときに端末に渡す値を JSON で返す
   def new
-    head :ok
+    options = WebAuthn::Credential.options_for_get(user_verification: "required") # 端末に保存されたパスキーから選ばせるので、使えるパスキーは指定しない
+    session[:passkey_request_challenge] = options.challenge
+    render json: options
   end
 
   def create
     if params[:passport] != "1" # utnをつかった簡単ログインでなければ
       self.original_user = nil # ログインし直したら、シングルログインの切り替えを終わらせる
-      self.current_user = User.authenticate(params[:login], params[:password])
+      self.current_user = params[:credential].present? ? authenticate_with_passkey : User.authenticate(params[:login], params[:password])
     end
     if logged_in? # utnを使った簡単ログインの場合、上記をスキップしてここで自動ログインされる
       if params[:remember_me] == "1"
@@ -69,6 +71,14 @@ class SessionsController < ApplicationController
   end
 
   private
+
+  def authenticate_with_passkey
+    challenge = session.delete(:passkey_request_challenge) # 確かめる途中で例外が出ても、同じチャレンジを続けて使えないよう、先に消す（同時に届いたリクエストどうしは、どちらも消す前の session を読むので防げない）
+    Passkey.authenticate(JSON.parse(params[:credential]), challenge)&.user
+  rescue StandardError => e
+    logger.warn "パスキーでログインできませんでした: #{e.class}: #{e.message}" # ROOT_URL の設定の誤り（WebAuthn::OriginVerificationError）などに気づけるようにする
+    nil
+  end
 
   def deal_draft_params
     entry_attributes = [:summary, :amount, :reversed_amount, :line_number]
