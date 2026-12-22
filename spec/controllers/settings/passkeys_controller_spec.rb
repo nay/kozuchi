@@ -24,6 +24,23 @@ describe Settings::PasskeysController, type: :controller do
         expect(response).to be_successful
         expect(response.headers['Cache-Control']).to include('no-store')
       end
+
+      context "登録中のパスキーが2つあるとき" do
+        render_views
+        fixtures :preferences
+
+        before do
+          @current_user.ensure_webauthn_user_handle
+          @current_user.passkeys.create!(name: 'iPhone', external_id: 'iphone-id', public_key: 'public-key')
+          @current_user.passkeys.create!(name: 'iPad', external_id: 'ipad-id', public_key: 'public-key')
+          get :index
+        end
+
+        it "2つとも、端末に知らせる一覧に入る" do
+          options = JSON.parse(Capybara.string(response.body).find('[data-controller="passkey-signal"]')['data-passkey-signal-options-value'])
+          expect(options['allAcceptedCredentialIds']).to match_array ['iphone-id', 'ipad-id']
+        end
+      end
     end
 
     context "homeさんからシングルログインで切り替えているとき" do
