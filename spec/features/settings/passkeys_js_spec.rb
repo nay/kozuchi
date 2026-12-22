@@ -94,4 +94,30 @@ describe Settings::PasskeysController, type: :feature, js: true do
       expect_no_credentials_on_authenticator
     end
   end
+
+  describe "端末への知らせ" do
+    context "削除したパスキーが端末に残っていて、ほかのタブで登録の途中のとき" do
+      before do
+        visit settings_passkeys_path
+        @authenticator_id = add_virtual_authenticator
+        fill_in 'passkey_name', with: 'iPhone'
+        click_button '新しいパスキーを登録'
+        flash_notice # 登録が済むのを待つ
+        users(:taro).passkeys.destroy_all
+        within_window(open_new_window) do
+          visit settings_passkeys_path
+          page.execute_script("navigator.credentials.create = () => new Promise(() => {})") # 端末での操作が済まないままにする
+          fill_in 'passkey_name', with: 'iPad'
+          click_button '新しいパスキーを登録'
+          expect(page).to have_button('新しいパスキーを登録', disabled: true)
+        end
+      end
+
+      it "登録の途中のパスキーを消させないよう、管理画面を開いても知らされず、端末のパスキーは残る" do
+        visit settings_passkeys_path
+        sleep 0.5 # 知らされれば消えるだけの間を置く
+        expect(credentials_count_on_authenticator).to eq 1
+      end
+    end
+  end
 end

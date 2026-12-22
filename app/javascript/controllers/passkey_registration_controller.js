@@ -1,5 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
-import { credentialToJSON } from "../webauthn"
+import { credentialToJSON, REGISTRATION_LOCK } from "../webauthn"
 
 // 端末にパスキーを作らせ、その結果を添えてフォームを送る
 export default class extends Controller {
@@ -18,6 +18,9 @@ export default class extends Controller {
     event.preventDefault()
     this.messageTarget.classList.add("hidden")
     this.submitTarget.disabled = true // 端末での操作が済むまで、続けて押されないようにする
+    // 作ったパスキーが小槌に保存される前に、ほかのタブが古い一覧を端末に知らせて消させないよう、ロックを持っておく。フォームを送ったときは、画面が移るとブラウザが解放する
+    const registering = new Promise(resolve => { this.finishRegistering = resolve })
+    navigator.locks.request(REGISTRATION_LOCK, { mode: "shared" }, () => registering)
 
     try {
       const response = await fetch(this.optionsUrlValue, { headers: { Accept: "application/json" }, redirect: "manual" })
@@ -31,6 +34,7 @@ export default class extends Controller {
       this.credentialTarget.value = JSON.stringify(credentialToJSON(credential, ["attestationObject"]))
       this.formTarget.submit() // submit() は submit イベントを起こさないので、register は繰り返し呼ばれない
     } catch (error) {
+      this.finishRegistering()
       if (error.name === "NotAllowedError") {
         // 利用者が取り消したときにも出るので、画面には何も出さない。タイムアウトなど、取り消し以外で出たときに調べられるよう、コンソールには残す
         console.warn(error)

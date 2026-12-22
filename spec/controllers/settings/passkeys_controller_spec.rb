@@ -119,8 +119,9 @@ describe Settings::PasskeysController, type: :controller do
         context "名前がないとき" do
           let(:name) { '' }
           before { post_create }
-          it "登録されず、名前のエラーが出る" do
+          it "登録されず、名前のエラーが出る。「戻る」などで古い一覧が端末に知らされないよう、ブラウザに保存されない" do
             expect(response).to be_successful
+            expect(response.headers['Cache-Control']).to include('no-store')
             expect(assigns(:passkey).errors).to be_of_kind(:name, :blank)
             expect(@current_user.passkeys).to be_empty
           end
