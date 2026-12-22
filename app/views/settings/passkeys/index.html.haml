@@ -1,4 +1,6 @@
 .container-fluid
+  - if current_user.webauthn_user_handle # まだ無ければ、端末にもこの利用者のパスキーは無い
+    %div{data: {controller: 'passkey-signal', passkey_signal_method_value: 'signalAllAcceptedCredentials', passkey_signal_options_value: {rpId: WebAuthn.configuration.rp_id, userId: current_user.webauthn_user_handle, allAcceptedCredentialIds: current_user.passkeys.pluck(:external_id)}.to_json}}
   .row
     .col-md-9
       - if current_user.passkeys.empty?
@@ -24,7 +26,7 @@
         %br
         #{Passkey.model_name.human}を登録しても、パスワードでのログインもそのまま使えます。
         %br
-        ここで#{Passkey.model_name.human}を削除しても、端末やパスワード管理ソフトに保存された#{Passkey.model_name.human}は残ります。使わなくなった#{Passkey.model_name.human}は、端末の側でも削除してください。
+        ここで#{Passkey.model_name.human}を削除しても、端末やパスワード管理ソフトには、保存された#{Passkey.model_name.human}が残ることがあります。残っているときは、端末の側でも削除してください。
 
     .col-md-3
       .panel.panel-default

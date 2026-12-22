@@ -6,6 +6,7 @@ class Settings::PasskeysController < ApplicationController
   before_action :find_passkey, only: :destroy
 
   def index
+    no_store # この画面は、登録中のパスキーの一覧を端末に知らせ、一覧に無いものを端末から消させる。「戻る」などで古い画面が出ると、あとから登録したパスキーまで消させてしまうので、ブラウザに保存させないこと
     @passkey = Passkey.new
   end
 
