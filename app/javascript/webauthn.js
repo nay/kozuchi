@@ -12,3 +12,6 @@ export function credentialToJSON(credential, responseKeys) {
   for (const key of responseKeys) response[key] = credential.response[key] && base64url(credential.response[key])
   return { type: credential.type, id: credential.id, rawId: base64url(credential.rawId), response }
 }
+
+// パスキーを登録している途中（端末に作らせ始めてから、小槌に保存されて画面が移るまで）のタブが持つロックの名前
+export const REGISTRATION_LOCK = "passkey-registration"

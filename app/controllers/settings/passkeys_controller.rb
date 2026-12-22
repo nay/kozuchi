@@ -4,9 +4,9 @@ class Settings::PasskeysController < ApplicationController
 
   before_action :reject_while_switched # パスキーは自分の本来のアカウントに対してしか設定できない（切り替え先のアカウントに設定できると、アカウントの持ち主がログインの許可のコントロール権を持つという原則が崩れるため）
   before_action :find_passkey, only: :destroy
+  before_action :no_store, only: [:index, :create] # この画面は、登録中のパスキーの一覧を端末に知らせ、一覧に無いものを端末から消させる。「戻る」などで古い画面が出ると、あとから登録したパスキーまで消させてしまうので、ブラウザに保存させないこと
 
   def index
-    no_store # この画面は、登録中のパスキーの一覧を端末に知らせ、一覧に無いものを端末から消させる。「戻る」などで古い画面が出ると、あとから登録したパスキーまで消させてしまうので、ブラウザに保存させないこと
     @passkey = Passkey.new
   end
 
