@@ -23,6 +23,21 @@ describe Settings::PasskeysController, type: :controller do
         get :index
         expect(response).to be_successful
       end
+
+      context "登録中のパスキーが2つあるとき" do
+        before do
+          @current_user.ensure_webauthn_user_handle
+          @current_user.passkeys.create!(name: 'iPhone', external_id: 'iphone-id', public_key: 'public-key')
+          @current_user.passkeys.create!(name: 'iPad', external_id: 'ipad-id', public_key: 'public-key')
+        end
+
+        it "JSON では、2つとも、端末に渡す一覧に入る" do
+          get :index, format: :json
+          options = JSON.parse(response.body)
+          expect(options['userId']).to eq @current_user.webauthn_user_handle
+          expect(options['allAcceptedCredentialIds']).to match_array ['iphone-id', 'ipad-id']
+        end
+      end
     end
 
     context "homeさんからシングルログインで切り替えているとき" do

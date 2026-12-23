@@ -23,6 +23,8 @@
       - if @menu.present?
         #menu_bar
           %h2= @menu
+    - if flash[:signal_accepted_passkeys] && current_user&.webauthn_user_handle # 端末にパスキーを作ったことのない利用者なら、消すものも無い
+      %div{data: {controller: 'passkey-signal', passkey_signal_accepted_url_value: settings_passkeys_path(format: :json)}}
     #content.clearfix
       - if flash[:notice].present?
         .alert.alert-success.alert-dismissable
