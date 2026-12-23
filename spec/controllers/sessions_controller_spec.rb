@@ -81,7 +81,7 @@ describe SessionsController, type: :controller do
           post_create
         end
 
-        it "ログインに失敗し、端末に知らせるために、そのパスキーの ID を次の画面に渡す" do
+        it "ログインに失敗し、端末から消させるために、そのパスキーの ID を次の画面に渡す" do
           expect(response).to redirect_to(root_path)
           expect(flash[:alert]).to eq 'ログインに失敗しました。'
           expect(flash[:unknown_passkey_id]).to eq passkey.external_id
@@ -93,7 +93,7 @@ describe SessionsController, type: :controller do
         let(:credential) { client.get(user_verified: true) }
         before { post_create }
 
-        it "ログインに失敗し、端末に知らせるためのパスキーの ID は次の画面に渡さない" do
+        it "ログインに失敗し、端末から消させるためのパスキーの ID は次の画面に渡さない" do
           expect(response).to redirect_to(root_path)
           expect(flash[:alert]).to eq 'ログインに失敗しました。'
           expect(flash[:unknown_passkey_id]).to be_nil

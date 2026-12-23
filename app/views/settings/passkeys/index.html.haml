@@ -1,6 +1,4 @@
 .container-fluid
-  - if current_user.webauthn_user_handle # まだ無ければ、端末にもこの利用者のパスキーは無い
-    %div{data: {controller: 'passkey-signal', passkey_signal_method_value: 'signalAllAcceptedCredentials', passkey_signal_options_value: {rpId: WebAuthn.configuration.rp_id, userId: current_user.webauthn_user_handle, allAcceptedCredentialIds: current_user.passkeys.pluck(:external_id)}.to_json}}
   .row
     .col-md-9
       - if current_user.passkeys.empty?

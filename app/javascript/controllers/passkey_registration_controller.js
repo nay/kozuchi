@@ -18,7 +18,7 @@ export default class extends Controller {
     event.preventDefault()
     this.messageTarget.classList.add("hidden")
     this.submitTarget.disabled = true // 端末での操作が済むまで、続けて押されないようにする
-    // 作ったパスキーが小槌に保存される前に、ほかのタブが古い一覧を端末に知らせて消させないよう、ロックを持っておく。フォームを送ったときは、画面が移るとブラウザが解放する
+    // 作ったパスキーが小槌に保存される前に、ほかのタブが、まだこのパスキーの無い一覧を端末に渡して消させないよう、ロックを持っておく。フォームを送ったときは、画面が移るとブラウザが解放する
     const registering = new Promise(resolve => { this.finishRegistering = resolve })
     navigator.locks.request(REGISTRATION_LOCK, { mode: "shared" }, () => registering)
 

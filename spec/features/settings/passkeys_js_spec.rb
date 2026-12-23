@@ -85,25 +85,20 @@ describe Settings::PasskeysController, type: :feature, js: true do
       click_button '新しいパスキーを登録'
       expect(flash_notice).to have_content('パスキー「iPhone」を登録しました。') # 登録が済むのを待つ
       expect(credentials_count_on_authenticator).to eq 1
-      accept_confirm { click_link '削除' }
     end
 
-    it "削除され、一覧からも端末からも消える" do
-      expect(flash_notice).to have_content('パスキー「iPhone」を削除しました。')
-      expect(page).to have_content('パスキーは登録されていません。')
-      expect_no_credentials_on_authenticator
-    end
-  end
+    context "ほかのタブでパスキーを登録していないとき" do
+      before { accept_confirm { click_link '削除' } }
 
-  describe "端末への知らせ" do
-    context "削除したパスキーが端末に残っていて、ほかのタブで登録の途中のとき" do
+      it "削除され、一覧からも端末からも消える" do
+        expect(flash_notice).to have_content('パスキー「iPhone」を削除しました。')
+        expect(page).to have_content('パスキーは登録されていません。')
+        expect_no_credentials_on_authenticator
+      end
+    end
+
+    context "ほかのタブで、別のパスキーを登録している途中のとき" do
       before do
-        visit settings_passkeys_path
-        @authenticator_id = add_virtual_authenticator
-        fill_in 'passkey_name', with: 'iPhone'
-        click_button '新しいパスキーを登録'
-        flash_notice # 登録が済むのを待つ
-        users(:taro).passkeys.destroy_all
         within_window(open_new_window) do
           visit settings_passkeys_path
           page.execute_script("navigator.credentials.create = () => new Promise(() => {})") # 端末での操作が済まないままにする
@@ -111,11 +106,12 @@ describe Settings::PasskeysController, type: :feature, js: true do
           click_button '新しいパスキーを登録'
           expect(page).to have_button('新しいパスキーを登録', disabled: true)
         end
+        accept_confirm { click_link '削除' }
       end
 
-      it "登録の途中のパスキーを消させないよう、管理画面を開いても知らされず、端末のパスキーは残る" do
-        visit settings_passkeys_path
-        sleep 0.5 # 知らされれば消えるだけの間を置く
+      it "登録している途中のパスキーを消させないよう、削除しても端末からは消えない" do
+        expect(flash_notice).to have_content('パスキー「iPhone」を削除しました。')
+        sleep 0.5 # 消えるとしたら消えるだけの間を置く
         expect(credentials_count_on_authenticator).to eq 1
       end
     end
