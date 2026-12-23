@@ -19,25 +19,22 @@ describe Settings::PasskeysController, type: :controller do
 
   describe "index" do
     context "シングルログインで切り替えていないとき" do
-      it "成功し、「戻る」などで古い一覧が出て端末に知らされないよう、ブラウザに保存させない" do
+      it "成功する" do
         get :index
         expect(response).to be_successful
-        expect(response.headers['Cache-Control']).to include('no-store')
       end
 
       context "登録中のパスキーが2つあるとき" do
-        render_views
-        fixtures :preferences
-
         before do
           @current_user.ensure_webauthn_user_handle
           @current_user.passkeys.create!(name: 'iPhone', external_id: 'iphone-id', public_key: 'public-key')
           @current_user.passkeys.create!(name: 'iPad', external_id: 'ipad-id', public_key: 'public-key')
-          get :index
         end
 
-        it "2つとも、端末に知らせる一覧に入る" do
-          options = JSON.parse(Capybara.string(response.body).find('[data-controller="passkey-signal"]')['data-passkey-signal-options-value'])
+        it "JSON では、2つとも、端末に渡す一覧に入る" do
+          get :index, format: :json
+          options = JSON.parse(response.body)
+          expect(options['userId']).to eq @current_user.webauthn_user_handle
           expect(options['allAcceptedCredentialIds']).to match_array ['iphone-id', 'ipad-id']
         end
       end
@@ -119,9 +116,8 @@ describe Settings::PasskeysController, type: :controller do
         context "名前がないとき" do
           let(:name) { '' }
           before { post_create }
-          it "登録されず、名前のエラーが出る。「戻る」などで古い一覧が端末に知らされないよう、ブラウザに保存されない" do
+          it "登録されず、名前のエラーが出る" do
             expect(response).to be_successful
-            expect(response.headers['Cache-Control']).to include('no-store')
             expect(assigns(:passkey).errors).to be_of_kind(:name, :blank)
             expect(@current_user.passkeys).to be_empty
           end

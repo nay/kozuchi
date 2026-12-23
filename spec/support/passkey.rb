@@ -29,7 +29,7 @@ shared_context "パスキーを使えるブラウザ" do
     page.driver.browser.page.command("WebAuthn.getCredentials", authenticatorId: @authenticator_id)['credentials'].size
   end
 
-  # 画面が端末に知らせてからパスキーが消えるまでには間があるので、消えるのを待つ
+  # 画面が端末に消させてからパスキーが消えるまでには間があるので、消えるのを待つ
   def expect_no_credentials_on_authenticator
     page.document.synchronize(Capybara.default_max_wait_time, errors: [RSpec::Expectations::ExpectationNotMetError]) do
       expect(credentials_count_on_authenticator).to eq 0
