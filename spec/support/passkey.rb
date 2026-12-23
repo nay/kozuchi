@@ -31,8 +31,8 @@ shared_context "パスキーを使えるブラウザ" do
 
   # 画面が端末に消させてからパスキーが消えるまでには間があるので、消えるのを待つ
   def expect_no_credentials_on_authenticator
-    page.document.synchronize(Capybara.default_max_wait_time, errors: [RSpec::Expectations::ExpectationNotMetError]) do
-      expect(credentials_count_on_authenticator).to eq 0
+    page.document.synchronize(Capybara.default_max_wait_time, errors: [Capybara::ExpectationNotMet]) do
+      raise Capybara::ExpectationNotMet, "端末にパスキーが残っています" unless credentials_count_on_authenticator == 0 # RSpec の expect の失敗は、synchronize が受け取らず、待たずに終わってしまう
     end
   end
 end

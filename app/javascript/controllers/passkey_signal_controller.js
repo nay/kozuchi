@@ -7,6 +7,7 @@ export default class extends Controller {
   static values = { rpId: String, credentialId: String, acceptedUrl: String }
 
   async connect() {
+    this.element.remove() // 家計簿の月の切り替えのあとに「戻る」で戻ると、Turbo が覚えた画面を描き直して connect がもう一度動くので、要素を消して1回で済ませる
     try {
       if (this.hasCredentialIdValue) {
         await window.PublicKeyCredential?.signalUnknownCredential?.({ rpId: this.rpIdValue, credentialId: this.credentialIdValue })
@@ -21,7 +22,7 @@ export default class extends Controller {
   // 一覧を画面に埋め込むと、画面が作られたあとにほかのタブで登録されたパスキーまで消させてしまうので、埋め込まずに、呼ぶ直前に取ること
   async signalAccepted() {
     if (!window.PublicKeyCredential?.signalAllAcceptedCredentials) return
-    if (performance.getEntriesByType("navigation")[0]?.type === "back_forward") return // ログアウトしたあとに「戻る」で開かれると、一覧を取るときに Basic 認証の入力を求められてしまうため
+    if (performance.getEntriesByType("navigation")[0]?.type === "back_forward") return // 「戻る」でブラウザのキャッシュから元の HTML が出ると、消した要素も戻っている。ログアウトしたあとだと、一覧を取るときに Basic 認証の入力を求められてしまうため
     const { held } = await navigator.locks.query()
     if (held.some(lock => lock.name === REGISTRATION_LOCK)) return // ほかのタブで登録している途中のパスキーは、まだ一覧に入らず、消させてしまうため。次にログインしたときに消させる
     const response = await fetch(this.acceptedUrlValue, { headers: { Accept: "application/json" }, redirect: "manual" })
