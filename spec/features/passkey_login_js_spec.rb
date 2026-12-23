@@ -88,6 +88,22 @@ describe "パスキーでのログイン", type: :feature, js: true do
           expect(page.driver.browser.cookies['auth_token'].value).to eq users(:taro).reload.remember_token
         end
       end
+
+      context "パスワードでログインしたとき" do
+        # 端末に一覧を渡し終えたことを、タイトルで見られるようにする
+        before do
+          page.driver.browser.page.command("Page.addScriptToEvaluateOnNewDocument", source: "const signal = PublicKeyCredential.signalAllAcceptedCredentials.bind(PublicKeyCredential); PublicKeyCredential.signalAllAcceptedCredentials = async options => { await signal(options); document.title = '渡し終えた' }")
+          fill_in 'login', with: 'taro'
+          fill_in 'password', with: 'taro'
+          click_button 'ログイン'
+        end
+
+        it "ログインし、端末のパスキーは消えない" do
+          expect(page).to have_title('渡し終えた')
+          expect(page).to have_button('taroさんでログイン中')
+          expect(credentials_count_on_authenticator).to eq 1
+        end
+      end
     end
 
     context "小槌で削除されたパスキーのとき" do
@@ -102,34 +118,18 @@ describe "パスキーでのログイン", type: :feature, js: true do
           expect_no_credentials_on_authenticator
         end
       end
-    end
 
-    context "端末に残っているパスキーが小槌で削除されていて、パスワードでログインしたとき" do
-      before do
-        users(:taro).passkeys.destroy_all
-        fill_in 'login', with: 'taro'
-        fill_in 'password', with: 'taro'
-        click_button 'ログイン'
-      end
+      context "パスワードでログインしたとき" do
+        before do
+          fill_in 'login', with: 'taro'
+          fill_in 'password', with: 'taro'
+          click_button 'ログイン'
+        end
 
-      it "ログインし、端末からもそのパスキーが消える" do
-        expect(page).to have_button('taroさんでログイン中')
-        expect_no_credentials_on_authenticator
-      end
-    end
-
-    context "端末に残っているパスキーが小槌に登録されていて、パスワードでログインしたとき" do
-      before do
-        page.driver.browser.page.command("Page.addScriptToEvaluateOnNewDocument", source: "const signal = PublicKeyCredential.signalAllAcceptedCredentials.bind(PublicKeyCredential); PublicKeyCredential.signalAllAcceptedCredentials = async options => { await signal(options); document.title = '渡し終えた' }") # 端末に一覧を渡し終えたことを、タイトルで見られるようにする
-        fill_in 'login', with: 'taro'
-        fill_in 'password', with: 'taro'
-        click_button 'ログイン'
-      end
-
-      it "ログインし、端末のパスキーは消えない" do
-        expect(page).to have_title('渡し終えた')
-        expect(page).to have_button('taroさんでログイン中')
-        expect(credentials_count_on_authenticator).to eq 1
+        it "ログインし、端末からもそのパスキーが消える" do
+          expect(page).to have_button('taroさんでログイン中')
+          expect_no_credentials_on_authenticator
+        end
       end
     end
   end
