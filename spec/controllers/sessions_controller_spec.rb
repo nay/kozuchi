@@ -74,13 +74,29 @@ describe SessionsController, type: :controller do
         end
       end
 
-      context "new で渡したものと違う値に署名した結果が送られてきたとき" do
+      context "小槌で削除されたパスキーで署名した結果が送られてきたとき" do
+        let(:credential) { client.get(challenge: challenge, user_verified: true) }
+        before do
+          passkey.destroy
+          post_create
+        end
+
+        it "ログインに失敗し、端末から消させるために、そのパスキーの ID を次の画面に渡す" do
+          expect(response).to redirect_to(root_path)
+          expect(flash[:alert]).to eq 'ログインに失敗しました。'
+          expect(flash[:unknown_passkey_id]).to eq passkey.external_id
+          expect(session[:user_id]).to be_nil
+        end
+      end
+
+      context "登録されているパスキーで、new で渡したものと違う値に署名した結果が送られてきたとき" do
         let(:credential) { client.get(user_verified: true) }
         before { post_create }
 
-        it "ログインに失敗する" do
+        it "ログインに失敗し、端末から消させるためのパスキーの ID は次の画面に渡さない" do
           expect(response).to redirect_to(root_path)
           expect(flash[:alert]).to eq 'ログインに失敗しました。'
+          expect(flash[:unknown_passkey_id]).to be_nil
           expect(session[:user_id]).to be_nil
         end
       end

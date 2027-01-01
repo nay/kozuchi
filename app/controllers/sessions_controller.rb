@@ -21,6 +21,7 @@ class SessionsController < ApplicationController
         current_user.remember_me unless current_user.remember_token?
         cookies[:auth_token] = { :value => self.current_user.remember_token , :expires => self.current_user.remember_token_expires_at }
       end
+      flash[:signal_accepted_passkeys] = true # ほかの端末で削除したパスキーなどがこの端末に残っていたら、次に出す画面で消させる
       redirect_back_or_default(url_for(:controller => 'home', :action => 'index'))
     else
       flash[:alert] = "ログインに失敗しました。"
@@ -74,7 +75,10 @@ class SessionsController < ApplicationController
 
   def authenticate_with_passkey
     challenge = session.delete(:passkey_request_challenge) # 確かめる途中で例外が出ても、同じチャレンジを続けて使えないよう、先に消す（同時に届いたリクエストどうしは、どちらも消す前の session を読むので防げない）
-    Passkey.authenticate(JSON.parse(params[:credential]), challenge)&.user
+    credential = JSON.parse(params[:credential])
+    passkey = Passkey.authenticate(credential, challenge)
+    flash[:unknown_passkey_id] = credential["id"] unless passkey # 削除したパスキーなどが端末に残っているので、次に出す画面で消させる
+    passkey&.user
   rescue StandardError => e
     logger.warn "パスキーでログインできませんでした: #{e.class}: #{e.message}" # ROOT_URL の設定の誤り（WebAuthn::OriginVerificationError）などに気づけるようにする
     nil

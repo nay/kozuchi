@@ -5,8 +5,12 @@ class Settings::PasskeysController < ApplicationController
   before_action :reject_while_switched # パスキーは自分の本来のアカウントに対してしか設定できない（切り替え先のアカウントに設定できると、アカウントの持ち主がログインの許可のコントロール権を持つという原則が崩れるため）
   before_action :find_passkey, only: :destroy
 
+  # JSON では、登録中のパスキーの一覧を、端末に渡す形（Signal API の signalAllAcceptedCredentials の引数）で返す
   def index
-    @passkey = Passkey.new
+    respond_to do |format|
+      format.html { @passkey = Passkey.new }
+      format.json { render json: {rpId: WebAuthn.configuration.rp_id, userId: current_user.webauthn_user_handle, allAcceptedCredentialIds: current_user.passkeys.pluck(:external_id)} }
+    end
   end
 
   # パスキーを作るときに端末に渡す値を JSON で返す
@@ -44,6 +48,7 @@ class Settings::PasskeysController < ApplicationController
   def destroy
     @passkey.destroy
     flash[:notice] = "#{Passkey.model_name.human}「#{@passkey.name}」を削除しました。"
+    flash[:signal_accepted_passkeys] = true # 次に出す画面で、削除したパスキーを端末からも消させる
     redirect_to settings_passkeys_path
   end
 

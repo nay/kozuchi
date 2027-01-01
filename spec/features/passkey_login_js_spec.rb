@@ -88,6 +88,22 @@ describe "パスキーでのログイン", type: :feature, js: true do
           expect(page.driver.browser.cookies['auth_token'].value).to eq users(:taro).reload.remember_token
         end
       end
+
+      context "パスワードでログインしたとき" do
+        # 端末に一覧を渡し終えたことを、タイトルで見られるようにする
+        before do
+          page.driver.browser.page.command("Page.addScriptToEvaluateOnNewDocument", source: "const signal = PublicKeyCredential.signalAllAcceptedCredentials.bind(PublicKeyCredential); PublicKeyCredential.signalAllAcceptedCredentials = async options => { await signal(options); document.title = '渡し終えた' }")
+          fill_in 'login', with: 'taro'
+          fill_in 'password', with: 'taro'
+          click_button 'ログイン'
+        end
+
+        it "ログインし、端末のパスキーは消えない" do
+          expect(page).to have_title('渡し終えた')
+          expect(page).to have_button('taroさんでログイン中')
+          expect(credentials_count_on_authenticator).to eq 1
+        end
+      end
     end
 
     context "小槌で削除されたパスキーのとき" do
@@ -96,9 +112,23 @@ describe "パスキーでのログイン", type: :feature, js: true do
       context "「パスキーでログイン」を押したとき" do
         before { click_button 'パスキーでログイン' }
 
-        it "ログインに失敗する" do
+        it "ログインに失敗し、端末からもそのパスキーが消える" do
           expect(page).to have_css('.alert-danger', text: 'ログインに失敗しました。')
           expect(page).to have_current_path(root_path)
+          expect_no_credentials_on_authenticator
+        end
+      end
+
+      context "パスワードでログインしたとき" do
+        before do
+          fill_in 'login', with: 'taro'
+          fill_in 'password', with: 'taro'
+          click_button 'ログイン'
+        end
+
+        it "ログインし、端末からもそのパスキーが消える" do
+          expect(page).to have_button('taroさんでログイン中')
+          expect_no_credentials_on_authenticator
         end
       end
     end
