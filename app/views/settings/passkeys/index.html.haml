@@ -1,0 +1,42 @@
+.container-fluid
+  .row
+    .col-md-9
+      - if current_user.passkeys.empty?
+        %p= "#{Passkey.model_name.human}は登録されていません。"
+      - else
+        %table.table
+          %tr
+            %th= Passkey.human_attribute_name(:name)
+            %th= Passkey.human_attribute_name(:created_at)
+            %th= Passkey.human_attribute_name(:last_used_at)
+            %th 削除
+          - current_user.passkeys.each do |passkey|
+            %tr
+              %td= passkey.name
+              %td= l(passkey.created_at.to_date)
+              %td= passkey.last_used_at ? l(passkey.last_used_at.to_date) : '未使用'
+              %td= link_to '削除', settings_passkey_path(passkey), method: :delete, class: %w(btn btn-danger), data: {confirm: "#{Passkey.model_name.human}「#{passkey.name}」を削除します。よろしいですか？"}
+      %h3= "#{Passkey.model_name.human}の解説"
+      %p
+        #{Passkey.model_name.human}を登録すると、パスワードを入力する代わりに、端末の指紋認証や顔認証、画面ロックの解除などでログインできるようになります。
+        %br
+        使う端末やパスワード管理ソフトごとに登録できます。どの端末の#{Passkey.model_name.human}か分かる名前を付けてください。
+        %br
+        #{Passkey.model_name.human}を登録しても、パスワードでのログインもそのまま使えます。
+        %br
+        ここで#{Passkey.model_name.human}を削除しても、端末やパスワード管理ソフトには、保存された#{Passkey.model_name.human}が残ることがあります。残っているときは、端末の側でも削除してください。
+
+    .col-md-3
+      .panel.panel-default
+        .panel-heading= "#{Passkey.model_name.human}を登録"
+        .panel-body{data: {controller: 'passkey-registration', action: 'pageshow@window->passkey-registration#enable', passkey_registration_options_url_value: new_settings_passkey_path(format: :json), passkey_registration_duplicate_message_value: "この端末の#{Passkey.model_name.human}は、すでに登録されています。", passkey_registration_failure_message_value: "#{Passkey.model_name.human}を登録できませんでした。お手数ですが、もう一度登録してください。"}}
+          = error_messages_for :passkey
+          %p.hidden{data: {passkey_registration_target: 'unsupported'}} お使いのブラウザは、#{Passkey.model_name.human}に対応していません。
+          %p.text-danger.hidden{data: {passkey_registration_target: 'message'}}
+          = form_for @passkey, url: settings_passkeys_path, html: {data: {passkey_registration_target: 'form', action: 'submit->passkey-registration#register'}} do |f|
+            = hidden_field_tag :credential, nil, data: {passkey_registration_target: 'credential'}
+            .form-group
+              = f.label :name
+              = f.text_field :name, required: true, pattern: '.*\S.*', title: '空白だけの名前は付けられません', placeholder: '例：iPhone', class: 'form-control' # 空白だけの名前はサーバーで断られるが、そのときには端末に使えないパスキーができて残ってしまうので、作る前に止める
+            .form-group
+              = f.submit "新しい#{Passkey.model_name.human}を登録", class: %w(btn btn-primary), data: {disable_with: false, passkey_registration_target: 'submit'} # 押せない状態は passkey-registration が管理し、取り消されたら戻す
